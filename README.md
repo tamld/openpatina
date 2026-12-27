@@ -3,8 +3,8 @@
   <img src="docs/images/banner-light.svg" alt="OpenPatina. Old decisions rust. Yours can grow a patina. Decision memory for AI coding agents, written in Rust.">
 </picture>
 
-[![ci](https://github.com/tamld/openpatina/actions/workflows/ci.yml/badge.svg)](https://github.com/tamld/openpatina/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/tamld/openpatina)](https://github.com/tamld/openpatina/releases)
+[![ci](https://github.com/tamld/openpatina/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/tamld/openpatina/actions/workflows/ci.yml)
+[![release](https://github.com/tamld/openpatina/actions/workflows/release.yml/badge.svg?event=push)](https://github.com/tamld/openpatina/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 Your coding agent finds a note: "Keep the job queue in SQLite." It was right when it was written. Is it still?
