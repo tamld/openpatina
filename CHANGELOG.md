@@ -13,6 +13,8 @@ First public release, under a new name: agent-recall is now OpenPatina, because 
 
 - `import` of another repository could replace or remove a decision with the same id. The stored one now stays, and the output names what was not imported. Facts that only name a file as their source are no longer removed either.
 - `add` could replace a decision, or a fact of the same day with the same title.
+- Two files with the same id in one folder replaced each other at every import. The second one is now named.
+- Building from source needs Rust 1.90, not 1.89.
 - A decision whose header was written by hand could come back as active after it was replaced.
 - `import` lost `coexists_with` links and the second of two equal results.
 - `guide` says when a project has decision files that are not in the memory yet, for example after a clone.

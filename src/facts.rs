@@ -9,6 +9,7 @@ use crate::{Result, clock};
 pub fn add(e: &mut Engine, mut r: Record) -> Result<Record> {
     let named = !r.id.is_empty();
     prepare(&mut r)?;
+    let _lock = e.exclusive()?; // nobody may take the id between the look and the write
     free(e, &r, named)?;
     e.put(std::slice::from_ref(&r))?;
     Ok(r)

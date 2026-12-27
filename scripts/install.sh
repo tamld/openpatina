@@ -48,8 +48,9 @@ main() {
     "$dir/recall" --version >/dev/null || stop "the program does not run on this system; nothing installed"
     # A new file, not an overwrite: running sessions keep the old program.
     mkdir -p "$to" || stop "cannot create $to"
-    if ! { cp "$dir/recall" "$to/.recall.new" && chmod 755 "$to/.recall.new" && mv -f "$to/.recall.new" "$to/recall"; }; then
-        rm -f "$to/.recall.new"
+    new="$to/.recall.new.$$"
+    if ! { cp "$dir/recall" "$new" && chmod 755 "$new" && mv -f "$new" "$to/recall"; }; then
+        rm -f "$new"
         stop "cannot write to $to; nothing installed"
     fi
     echo "installed $("$to/recall" --version) in $to"

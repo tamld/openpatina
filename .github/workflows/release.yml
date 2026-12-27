@@ -1,5 +1,5 @@
 # Builds, checks, signs and publishes a release from a tag such as v0.2.1.
-# Started by hand it does the same, but publishes nothing: gh workflow run release.yml
+# Started by hand it does the same, but publishes nothing, whatever it is started on: gh workflow run release.yml
 name: release
 on:
   push:
@@ -53,22 +53,22 @@ jobs:
       - name: Every file is there, and its checksum
         run: scripts/checksums.sh
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
-        if: github.ref_type == 'tag'
+        if: github.event_name == 'push'
       - name: Sign the checksums
-        if: github.ref_type == 'tag'
+        if: github.event_name == 'push'
         run: cosign sign-blob --yes --bundle dist/checksums.txt.sigstore.json dist/checksums.txt
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
-        if: github.ref_type == 'tag'
+        if: github.event_name == 'push'
         with:
           subject-checksums: dist/checksums.txt
       - name: Publish, as a draft until all files are uploaded
-        if: github.ref_type == 'tag'
+        if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
         run: scripts/publish.sh "$GITHUB_REF_NAME"
   verify:
     needs: publish
-    if: github.ref_type == 'tag'
+    if: github.event_name == 'push'
     uses: ./.github/workflows/verify.yml
     with:
       tag: ${{ github.ref_name }}

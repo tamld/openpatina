@@ -87,7 +87,7 @@ Start with the hook if you use Claude Code: many models do not open a memory tha
 
 - **By hand:** take a file from the [releases](https://github.com/tamld/openpatina/releases) and compare it with `checksums.txt`. The installers above do this and install nothing when it is wrong.
 - **Where it was built:** `gh attestation verify <file> -R tamld/openpatina`
-- **From source,** with Rust 1.89 or newer: `cargo install --locked --git https://github.com/tamld/openpatina`
+- **From source,** with Rust 1.90 or newer: `cargo install --locked --git https://github.com/tamld/openpatina`
 - **Certificates:** the programs carry none from Apple or Microsoft, so the system may question a file that a browser downloaded.
 
 </details>

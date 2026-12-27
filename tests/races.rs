@@ -5,7 +5,8 @@ mod common;
 
 use common::{Temp, decision};
 use openpatina::engine::Engine;
-use openpatina::{decide, import, uses};
+use openpatina::record::{Record, Scope};
+use openpatina::{decide, facts, import, uses};
 
 /// Runs `f` in threads that start together, each with its own engine on the same data folder,
 /// which takes the same locks as separate processes.
@@ -37,6 +38,19 @@ fn of_many_agents_with_the_same_decision_exactly_one_wins() {
         assert_eq!(won.len(), 1, "more than one agent was told that its decision is stored");
         let kept = t.engine().store.decisions("").unwrap();
         assert!(kept.len() == 1 && kept[0].body.contains(&format!("agent {}", won[0].0)), "the winner was overwritten");
+    }
+}
+
+#[test]
+fn of_many_agents_with_the_same_fact_exactly_one_wins() {
+    for _ in 0..10 {
+        let t = Temp::new();
+        let mine = |i: usize| Record { title: "Port 80".into(), body: format!("agent {i}"), ..Record::default() };
+        let done = together(&t, 8, |i, e| facts::add(e, mine(i)).map(|r| r.body));
+        let won: Vec<_> = done.into_iter().flatten().collect();
+        let e = t.engine();
+        let kept = e.ask("port", &Scope::default(), 5).unwrap().hits;
+        assert!(won.len() == 1 && kept.len() == 1 && kept[0].1.body == won[0], "{won:?}");
     }
 }
 
