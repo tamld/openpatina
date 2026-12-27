@@ -10,6 +10,7 @@ pub mod facts;
 pub mod fault;
 pub mod folder;
 pub mod home;
+pub mod hook;
 pub mod import;
 pub mod index;
 pub mod lists;

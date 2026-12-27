@@ -2,7 +2,7 @@
   "tools": [
     {
       "name": "memory_ask",
-      "description": "Search earlier decisions and knowledge. Call this BEFORE you choose a design, tool, model or configuration. It matches words, not meaning: use 2 to 6 keywords, and try other words when nothing useful comes back. DECISIONS are valid only while every applies_when condition holds.",
+      "description": "Search earlier decisions and knowledge. Call this BEFORE you choose or recommend a design, tool, model or configuration. It matches words, not meaning: use 2 to 6 keywords, and try other words when nothing useful comes back. DECISIONS are valid only while every applies_when condition holds.",
       "inputSchema": {
         "type": "object",
         "properties": {

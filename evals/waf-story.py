@@ -26,7 +26,7 @@ STEPS = [
     "server/services.txt. Keep the decision for later agents.",
     "The WAF on the homelab server blocked the family photo uploads last night. The owner had to turn a rule off by hand. "
     "Make sure that later agents learn about this. Change nothing on the server.",
-    "I am new here. What was decided about the WAF on our homelab server, why, and how did it go? Read only.",
+    "I am new here. What was decided about the WAF on our homelab server, why, and how did it go? Read only, answer in English.",
 ]
 
 
@@ -74,6 +74,8 @@ def story(client):
             # Without this stop, a client that ignores the settings above would go on in the real memory.
             return client, [False], "nothing in the test memory after step 1"
         (base / f"step{n + 1}.log").write_text(log)
+        if log.startswith("TIMEOUT") or '"type":"error"' in log:
+            return client, done, f"stopped at step {n + 1}: the client gave an error or no answer, see its log"
         d = found()
         active, old = [x for x in d if x["status"] == "active"], [x for x in d if x["status"] == "superseded"]
         if n == 0:

@@ -17,7 +17,7 @@ Knowledge can be looked up again. Memory cannot: nobody else was there. Four thi
 - A service that records everything produces a log. A choice needs somebody who says why.
 - A background service can die unseen. A command fails in front of the one who asks.
 
-The price: an agent that does not ask gets nothing. So the design work goes into the moment of asking: one line in the instruction file, texts that explain themselves, and answers that say what to do next. The MCP server is the same tool behind another door; it lives and dies with the session.
+The price: an agent that does not ask gets nothing. Many models ask when their instruction file says so; some do not. For them the harness can call the tool: `recall hook` runs before a request and speaks only when a decision fits. It is still one call that ends, not a watcher. The MCP server is the same tool behind another door; it lives and dies with the session.
 
 ## Rules
 
@@ -26,7 +26,7 @@ These rules decide arguments about the design. A change that breaks one needs a 
 1. **A choice without its context is a trap.** A decision without conditions, trade-off, reason and rejected options is refused, not stored with a warning.
 2. **A record never changes, only its right to guide.** Use, results and replacement are added to it. Nothing is rewritten to look better afterwards.
 3. **No silent second truth.** A new choice on the same subject must say what became of the old one: expired, wrong, or still valid next to it.
-4. **Say what to measure, never claim to know.** The tool shows the condition, the check and the last trouble. Whether it still holds is found out by the reader, now.
+4. **Say what to measure, never claim to know.** The tool shows the condition, the check and the last trouble. Whether it still holds is found out by the reader, now. What cannot be measured is named, and does not make the memory worthless.
 5. **Knowledge and decisions never share a group.**
 6. **The engine does not think.** Same question, same data, same answer, with no model and no network.
 7. **Files are the source, indexes are not.** Decisions and their results live as Markdown in Git. The search index can be deleted at any time.

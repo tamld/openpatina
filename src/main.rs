@@ -10,7 +10,7 @@ use std::time::Duration;
 use agent_recall::engine::Engine;
 use agent_recall::fault::{self, not_found};
 use agent_recall::record::Record;
-use agent_recall::{Result, answer, brief, decide, facts, home, import, index, mcp, project, uses, view};
+use agent_recall::{Result, answer, brief, decide, facts, home, hook, import, index, mcp, project, uses, view};
 use clap::Parser;
 use cli::{Cli, Command};
 use serde_json::json;
@@ -45,9 +45,18 @@ fn run(cli: Cli) -> Result<()> {
         Command::Decide { example: true, .. } => return show(include_str!("../assets/decision-example.json")),
         Command::Skill { install } => return show(&clients::skill(install.as_deref())?),
         Command::Mcp { config: Some(client) } => return show(&clients::config(*client)?),
+        Command::Hook { config: Some(client) } => return show(&clients::hook(*client)?),
         _ => {}
     }
     let dir = cli.home.map_or_else(home::default_dir, Ok)?;
+    if matches!(cli.command, Command::Hook { .. }) {
+        // A memory in trouble must never stand between the user and the agent.
+        match stdin().and_then(|input| hook::reply(&dir, &input)) {
+            Ok(reply) => print!("{}", reply.unwrap_or_default()),
+            Err(e) => eprintln!("recall hook: {e}"),
+        }
+        return Ok(());
+    }
     let here = project::find(&std::env::current_dir()?)?;
     if matches!(cli.command, Command::Guide) {
         return show(&format!("{}\n{}", include_str!("../assets/guide.md"), brief::at(&dir, here.as_ref())?));
@@ -141,7 +150,7 @@ fn run(cli: Cli) -> Result<()> {
             );
         }
         Command::Mcp { .. } => mcp::serve(&mut e, &dir, here.as_ref())?,
-        Command::Guide | Command::Skill { .. } => {}
+        Command::Guide | Command::Skill { .. } | Command::Hook { .. } => {}
     }
     Ok(())
 }

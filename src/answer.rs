@@ -10,8 +10,9 @@ pub fn text(v: &View) -> String {
     let mut out = String::new();
     if !v.decisions.is_empty() {
         out.push_str(
-            "DECISIONS - right only under their conditions. A record cannot know what changed since:\n\
-             measure each condition now, before you follow one.\n",
+            "DECISIONS of earlier work, right under their conditions. Measure those now: a record cannot know what changed.\n\
+             A condition fails: decide again. All hold, or one cannot be measured: follow the decision and name what you\n\
+             could not check. A line with `!` goes before that: it says why not to follow the record as it stands.\n",
         );
         if v.decisions.iter().any(|d| d.text.contains("  check: ")) {
             out.push_str(

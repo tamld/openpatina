@@ -6,6 +6,7 @@ use agent_recall::decide;
 use agent_recall::decision::Decision;
 use agent_recall::engine::Engine;
 use agent_recall::import::import;
+use agent_recall::record::{Record, Scope};
 use agent_recall::uses;
 use common::{Temp, decision};
 
@@ -108,5 +109,27 @@ fn a_second_decision_on_the_same_subject_is_questioned() {
                 decide::record(&mut e, &both, None).unwrap();
             }
         }
+    }
+}
+
+#[test]
+fn a_replaced_decision_that_matches_best_stays_in_the_answer_but_comes_last() {
+    let t = Temp::new();
+    let mut e = t.engine();
+    let first = Decision { project: "p".into(), ..decision("Use SQLite for the billing queue") };
+    let old = decide::record(&mut e, &first, None).unwrap().id;
+    let next = Decision { supersedes: old.clone(), supersedes_reason: "expired".into(), ..first };
+    // The new title shares no word with the question, so only the old decision can lead to it.
+    decide::record(&mut e, &Decision { title: "Store jobs in Redis".into(), ..next }, None).unwrap();
+    let note = |i| Record {
+        id: format!("n{i}"),
+        title: format!("Printer {i}"),
+        body: "waiting queue".into(),
+        ..Record::default()
+    };
+    e.put(&(0..20).map(note).collect::<Vec<_>>()).unwrap();
+    for here in ["", "p"] {
+        let hits = e.ask_from(here, "billing queue sqlite", &Scope::default(), 5).unwrap().hits;
+        assert_eq!((hits.len(), hits[4].1.id.as_str()), (5, old.as_str()), "asked from '{here}'");
     }
 }

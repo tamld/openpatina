@@ -12,14 +12,15 @@ fn main() -> Result<()> {
     let (mut n, mut first, mut five, mut rank_sum) = (0.0, 0.0, 0.0, 0.0);
     for line in std::fs::read_to_string(&a[2])?.lines() {
         let Some((q, want)) = line.split_once('\t') else { continue };
-        let hits = e.ask(q, &Scope::default(), 10)?.hits;
+        // As many as an agent gets by default.
+        let hits = e.ask(q, &Scope::default(), 5)?.hits;
         let at = hits.iter().position(|(_, r)| r.source.ends_with(want) || r.id.ends_with(want));
         n += 1.0;
         first += f64::from(at == Some(0));
-        five += f64::from(at.is_some_and(|i| i < 5));
+        five += f64::from(at.is_some());
         rank_sum += at.map_or(0.0, |i| 1.0 / (i as f64 + 1.0));
-        if at.is_none_or(|i| i >= 5) {
-            println!("miss {:>4}  {q}  -> {want}", at.map_or("-".into(), |i| (i + 1).to_string()));
+        if at.is_none() {
+            println!("miss  {q}  -> {want}");
         }
     }
     println!("questions={n} first={:.0}% top5={:.0}% mrr={:.2}", first / n * 100.0, five / n * 100.0, rank_sum / n);

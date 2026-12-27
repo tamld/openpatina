@@ -12,7 +12,7 @@ A note says "we run no web application firewall, the server lacks memory". A mon
  weeks later            recall used     -> worked, failed: the next agent sees it
 ```
 
-It is a command line tool that an agent uses on purpose, not a service that watches. One small program, `recall`: command line, MCP server and skill. No model, no network, nothing in the background.
+It is a command line tool, not a service that watches. One small program, `recall`: command line, MCP server, skill, and a hook that puts fitting decisions in front of a request. No model, no network, nothing in the background.
 
 ## Install
 
@@ -29,6 +29,7 @@ Or build it, with Rust 1.89 or newer:
 ./scripts/install.sh            # builds and copies `recall` to ~/.local/bin
 recall skill --install ~/.claude/skills
 recall mcp --config claude      # prints the setup line for a client: claude, codex, opencode
+recall hook --config claude     # optional: decisions arrive without being asked for; claude, codex
 ```
 
 ## Use
@@ -50,16 +51,27 @@ A project is the nearest folder with a Git repository. An optional `.recall.json
 {"project": "homelab", "decisions": "docs/decisions"}
 ```
 
+## Does it help?
+
+The claim: **an agent reaches the right outcome more often with recall than without, whichever model it is.** Same questions, only the final answer counts, right answers of 10 per cell:
+
+| Model | No memory | Decision files | recall over MCP | recall as a hook |
+|---|---|---|---|---|
+| codex (gpt-6.1-terra) | 4 | 10 | 10 | 10 |
+| Claude Haiku 5.5 | 4 | 10 | 10 | 10 |
+
+What this does not show: in this small project a folder of decision files, with a line that points to it, did as well. The gains over files that we have seen are fewer tokens, one memory for all projects, and that nothing has to be opened. All cases are made up. Details and failures: [evals](evals/).
+
 ## Measured
 
 One million records, Apple M4 with 10 cores, each agent session its own process, 10% writes:
 
 | Load | Search, median | Search, 95% under | Lost writes |
 |---|---|---|---|
-| 32 sessions, about 1,300 operations per second | 1.6 to 3.3 ms | 5.8 ms | 0 |
-| 100 sessions, about 1,000 operations per second | 1.7 to 3.5 ms | 6.1 ms | 0 |
-| 32 sessions with no pause, all cores busy | 2.8 to 6.7 ms | 41 ms | 0 |
-| 32 sessions, 16 of them killed on the way | 1.5 to 3.3 ms | 5.7 ms | 0 |
+| 32 sessions, about 1,400 operations per second | 1.6 to 3.4 ms | 6.0 ms | 0 |
+| 100 sessions, about 1,100 operations per second | 1.6 to 3.4 ms | 5.8 ms | 0 |
+| 32 sessions with no pause, all cores busy | 3.2 to 7.5 ms | 48 ms | 0 |
+| 32 sessions, 16 of them killed on the way | 1.6 to 3.2 ms | 5.7 ms | 0 |
 
 The program is 8 MB and one command uses about 7 MB of memory. How to repeat it: [docs/architecture.md](docs/architecture.md#measurements).
 
@@ -67,7 +79,7 @@ The program is 8 MB and one command uses about 7 MB of memory. How to repeat it:
 
 - `recall` cannot know that the world changed. It says what must be measured; the agent measures.
 - It compares words when it looks for an older choice on the same subject. On 20 pairs that were not used to write the rule it found 8 of 10 and asked once without need ([evals](evals/)).
-- It only helps an agent that asks. Put the line that `recall mcp --config` prints into the instruction file of the agent.
+- Some models do not ask even when told to, and their size does not tell which. The hook helps there. For the others put the lines that `recall mcp --config <client>` prints into the instruction file of the agent.
 - Search matches words, not meaning. In our 42 English questions the right note was in the top five 81% of the time. Vietnamese questions about English notes: 4 of 10.
 - Records are stored as plain text, and there is no check for secrets yet. See [docs/security.md](docs/security.md).
 - One machine. There is no sync.

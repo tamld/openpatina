@@ -20,6 +20,7 @@
 | `decide`, `rivals` | Store a decision, retire the old one, ask about a similar one |
 | `uses` | Results of a decision, in the store and in its file |
 | `project`, `brief` | Which project the caller is in, and what is open there |
+| `hook` | Before a request: at most two decisions whose subject fits, or silence. Never fails a request |
 | `view` | What an answer contains and how long it may be; the same for text, JSON and MCP |
 | `read_only` | Opens the memory where writing is not allowed, for example in an agent sandbox |
 | `trace`, `lists` | Follow links in both directions; plain lists from the store |
@@ -58,7 +59,7 @@ Every test of the lock was also run with the lock taken out, and failed then. Wh
 
 ## Measurements
 
-Date 2026-12-27, Apple M4, 10 cores, macOS. Synthetic text, 67 words per record.
+Date 2026-12-27, Apple M4, 10 cores, macOS. Synthetic text, 67 words per record. Other programs were running (load average 8 to 10).
 
 ```sh
 cargo build --release --examples
@@ -68,6 +69,7 @@ target/release/examples/load run /tmp/r 32 6 10 20 kill    # kills half of the s
 target/release/examples/accuracy <data folder> questions.tsv
 ```
 
-- Load of one million records: 4.4 s to store, 4.5 s to index. On disk: 679 MB of records, 115 MB of index.
-- 3,197 writes in four runs; each was found at once by its writer, none was missing afterwards.
+- Load of one million records: 5.0 s to store, 4.7 s to index. On disk: 679 MB of records, 115 MB of index.
+- 3,149 writes in four runs; each was found at once by its writer, none was missing afterwards.
+- These runs search once. `ask` from inside a project searches a second time for decisions of that project: about 2.4 ms more in the median.
 - Accuracy, right note in the top five, 2,010 notes: 34 of 42 English questions; the Python tool it replaces: 31. Vietnamese questions about mostly English notes: 4 of 10 for both. The set is small and one person wrote it, so read it as a hint.

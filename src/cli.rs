@@ -125,6 +125,13 @@ pub enum Command {
         #[arg(long, value_name = "DIR")]
         install: Option<PathBuf>,
     },
+    /// For clients that run a program before each request: adds decisions that fit the request
+    #[command(after_help = "Example:\n  recall hook --config claude     prints what to add to the settings")]
+    Hook {
+        /// Print the configuration for a client and stop; nothing is changed
+        #[arg(long, value_enum)]
+        config: Option<HookClient>,
+    },
     /// Run as an MCP server on standard input and output
     Mcp {
         /// Print the configuration and the reminder line for a client and stop; nothing is changed
@@ -138,6 +145,12 @@ pub enum Client {
     Claude,
     Codex,
     Opencode,
+}
+
+#[derive(Clone, Copy, ValueEnum)]
+pub enum HookClient {
+    Claude,
+    Codex,
 }
 
 #[cfg(test)]

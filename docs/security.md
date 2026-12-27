@@ -12,6 +12,7 @@ The first version is for one person on one machine. This page says what protects
 - A `check` command is shown, never run. The answer says to read it first.
 - `.recall.json` of a strange repository cannot lead a write out of that repository, neither by `..` nor through a link.
 - `recall mcp --config` prints a setup and changes no file.
+- `recall hook` only reads, adds at most two decisions, and says that they can be ignored. It is off until the user adds it.
 
 ## Not yet (`openspec/changes/harden-security`)
 
@@ -19,6 +20,7 @@ The first version is for one person on one machine. This page says what protects
 |---|---|
 | A key or password gets stored and shown to every agent | Check for secrets before storing; refuse and name the field |
 | A record carries hidden instructions for the reading agent | Mark origin and trust in the answer; let the owner approve records from outside |
+| With the hook a bad record reaches an agent that did not ask for it | The same marks of origin; until then use the hook only with a memory you filled yourself |
 | A `check` in a cloned repository is a trap and an agent runs it | Show where a record came from; mark checks that nobody on this machine confirmed |
 | An agent claims a decision of the owner | Owner decisions need a confirmation outside the agent |
 | Records are readable on a stolen disk | Rely on disk encryption; decide whether the store needs its own |

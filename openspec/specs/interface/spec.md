@@ -69,3 +69,21 @@ The system SHALL keep an answer near 4 KB in every format, and MUST say when a r
 #### Scenario: Huge record
 - **WHEN** a found decision has thousands of lines
 - **THEN** the answer shows the choice and the first conditions, and says how many lines are missing
+
+### Requirement: Decisions can arrive without a question
+The system SHALL offer a hook that adds fitting decisions to a request, and MUST stay silent when none fits. It MUST NOT stop a request.
+
+#### Scenario: A decision fits
+- **WHEN** a request shares its subject with a stored decision
+- **THEN** at most two decisions are added, with their conditions and warnings
+
+#### Scenario: The memory is broken or missing
+- **WHEN** the store cannot be read, or does not exist
+- **THEN** the hook ends without output, and creates nothing
+
+### Requirement: Conditions that cannot be measured
+The answer SHALL say that such a decision is followed and that the unchecked condition is named.
+
+#### Scenario: Condition in plain words
+- **WHEN** a decision holds while "the old router is in use" and nothing shows whether it is
+- **THEN** the reader is told to follow the decision and to say what was not checked

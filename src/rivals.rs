@@ -44,14 +44,7 @@ pub fn check(e: &Engine, d: &Decision) -> Result<()> {
 }
 
 fn same_subject(d: &Decision, old: &Record) -> bool {
-    let common: HashSet<String> = terms(COMMON).into_iter().chain(terms(&d.project)).collect();
-    let subject = |title: &str| {
-        terms(title)
-            .into_iter()
-            .filter(|t| !common.contains(t) && !t.bytes().all(|b| b.is_ascii_digit()))
-            .collect::<HashSet<_>>()
-    };
-    let (a, b) = (subject(&d.title), subject(&old.title));
+    let (a, b) = (subject(&d.title, &d.project), subject(&old.title, &d.project));
     let smaller = a.len().min(b.len());
     if smaller == 0 {
         return false;
@@ -63,6 +56,12 @@ fn same_subject(d: &Decision, old: &Record) -> bool {
         old_rejected || d.rejected.iter().any(|r| within(&r.option, &b))
     };
     shared >= 0.6 || (shared >= 0.3 && crossed())
+}
+
+/// The words of a title that say what it is about.
+pub fn subject(title: &str, project: &str) -> HashSet<String> {
+    let common: HashSet<String> = terms(COMMON).into_iter().chain(terms(project)).collect();
+    terms(title).into_iter().filter(|t| !common.contains(t) && !t.bytes().all(|b| b.is_ascii_digit())).collect()
 }
 
 fn within(option: &str, title: &HashSet<String>) -> bool {

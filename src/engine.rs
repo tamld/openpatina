@@ -89,7 +89,6 @@ impl Engine {
         }
     }
 
-    /// Best records for the words, inside the scope.
     /// Like `ask`, but the best decisions of the project the caller works in always have a place.
     /// In a large memory the notes of other projects would push them out.
     pub fn ask_from(&self, here: &str, words: &str, scope: &Scope, limit: usize) -> Result<Answer> {
@@ -101,11 +100,12 @@ impl Engine {
         let mut hits = self.ask(words, &own, OWN)?.hits;
         all.hits.retain(|a| hits.iter().all(|h| h.1.id != a.1.id));
         hits.append(&mut all.hits);
-        hits.sort_by_key(|h| h.1.status == "superseded");
         hits.truncate(limit);
+        hits.sort_by_key(|h| h.1.status == "superseded");
         Ok(Answer { hits, ..all })
     }
 
+    /// Best records for the words, inside the scope.
     pub fn ask(&self, words: &str, scope: &Scope, limit: usize) -> Result<Answer> {
         let terms = terms(words);
         // Position first: the index can only be newer than this, so no record falls in between.
@@ -129,10 +129,10 @@ impl Engine {
             }
             Ok(())
         })?;
-        // A replaced decision stays visible, but never above one that is still active.
-        let replaced = |r: &Record| r.status == "superseded";
-        hits.sort_by(|a, b| replaced(&a.2).cmp(&replaced(&b.2)).then(b.1.total_cmp(&a.1)).then(b.0.cmp(&a.0)));
+        hits.sort_by(|a, b| b.1.total_cmp(&a.1).then(b.0.cmp(&a.0)));
         hits.truncate(limit);
+        // Only after the cut: a replaced decision that matches well must stay, it leads to the new one.
+        hits.sort_by_key(|h| h.2.status == "superseded");
         Ok(Answer { hits: hits.into_iter().map(|(_, score, r)| (score, r)).collect(), behind: from - position })
     }
 }

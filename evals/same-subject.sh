@@ -1,7 +1,9 @@
 #!/bin/bash
 # Does `decide` notice an older decision on the same subject? Pairs that were not used to write the rule.
 # usage: evals/same-subject.sh target/release/recall
-R=$1; same=0; ns=0; alarm=0; no=0
+R=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
+cd "$(mktemp -d)" || exit 1 # inside a project the decisions would be written into its files
+same=0; ns=0; alarm=0; no=0
 t(){ h=$(mktemp -d); mk(){ printf '{"title":"%s","choice":"c","reason":"r","trade_off":"t","applies_when":["w"],"rejected":[{"option":"%s","why_not":"n"}],"evidence":["e"],"decided_by":"agent"}' "$1" "$2"; }
  mk "$1" "$2" | $R --home $h/d decide >/dev/null 2>&1; mk "$3" "$4" | $R --home $h/d decide >/dev/null 2>&1; r=$?; rm -rf $h; return $r; }
 S(){ ns=$((ns+1)); if t "$@"; then echo "MISSED: $1 / $3"; else same=$((same+1)); fi; }
