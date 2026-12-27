@@ -8,7 +8,10 @@ Bug reports and measurements help most, above all: **a case in which recall led 
 
    ```sh
    cargo fmt --check && cargo clippy --all-targets --locked -- -D warnings && cargo test --locked
+   scripts/check.sh    # links, pictures, versions, scripts, workflows, secrets, licenses
    ```
+
+   A pull request needs one green check, `CI Gate`. What runs when: [docs/ci.md](docs/ci.md).
 
 4. A change to search needs new numbers from `examples/load.rs` and `examples/accuracy.rs`. A claim in the docs needs a way to repeat it.
 5. A bug fix comes with a test that fails without it.
@@ -28,4 +31,9 @@ Agents that work here find the same rules in [AGENTS.md](AGENTS.md).
 
 ## Release
 
-Set the version in `Cargo.toml`, write the entry in `CHANGELOG.md`, merge to `main`. `gh workflow run release.yml` builds and tries every file without publishing. Then push the tag: `git tag v0.2.1 && git push origin v0.2.1`. The workflow refuses a tag that is not on `main` or does not match the version.
+1. Set the version in `Cargo.toml` and write the entry in `CHANGELOG.md`; merge to `main`.
+2. `gh workflow run release.yml` builds, installs and tries every file without publishing.
+3. `git tag v0.2.1 && git push origin v0.2.1`. The workflow refuses a tag that is not on `main` or does not match the version.
+4. It publishes only when all files are there, then installs the published files on three systems and checks signature and origin. By hand: `scripts/verify-release.sh v0.2.1`.
+
+If it breaks before the release is public, run the failed jobs again; the draft is made anew. What is public never changes: a mistake there needs a new version.
