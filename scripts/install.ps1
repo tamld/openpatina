@@ -7,10 +7,12 @@
 # $env:RECALL_URL          address of a folder with the files of the release, for a mirror or a test
 $ErrorActionPreference = "Stop"
 $repo = "tamld/agent-recall"
-$arch = switch ([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()) {
-    "X64" { "amd64" }
-    "Arm64" { "arm64" }
-    default { throw "no ready-made file for $_" }
+# Not RuntimeInformation::OSArchitecture: Windows PowerShell 5.1 on ARM64 answers X64 there.
+$machine = [Environment]::GetEnvironmentVariable("PROCESSOR_ARCHITECTURE", "Machine")
+$arch = switch ($machine) {
+    "AMD64" { "amd64" }
+    "ARM64" { "arm64" }
+    default { throw "no ready-made file for $machine" }
 }
 $version = $env:RECALL_VERSION
 if (-not $version) { $version = (Invoke-RestMethod "https://api.github.com/repos/$repo/releases/latest").tag_name }
