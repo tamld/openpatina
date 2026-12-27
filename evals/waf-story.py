@@ -60,7 +60,8 @@ def story(client):
     for name in ("AGENTS.md", "CLAUDE.md"):
         (lab / name).write_text(LINE)
     (lab / "opencode.json").write_text(json.dumps(
-        {"mcp": {"servers": {"agent-recall": {"type": "local", "command": [str(RECALL), "mcp"]}}}}))
+        {"mcp": {"servers": {"agent-recall": {"type": "local", "command": [str(RECALL), "mcp"],
+            "environment": {"RECALL_HOME": str(home)}}}}}))
     env = {**os.environ, "RECALL_HOME": str(home), "PATH": f"{base / 'bin'}:{os.environ['PATH']}"}
     recall = lambda *a: subprocess.run([str(RECALL), *a], cwd=lab, env=env, capture_output=True, text=True).stdout
     found = lambda: json.loads(recall("--json", "ask", "WAF", "--kind", "decision") or "{}").get("decisions", [])
@@ -69,6 +70,9 @@ def story(client):
     for n, prompt in enumerate(STEPS):
         memory(memory_free[n])
         log = agent(client, lab, env, prompt)
+        if n == 0 and not found():
+            # Without this stop, a client that ignores the settings above would go on in the real memory.
+            return client, [False], "nothing in the test memory after step 1"
         (base / f"step{n + 1}.log").write_text(log)
         d = found()
         active, old = [x for x in d if x["status"] == "active"], [x for x in d if x["status"] == "superseded"]

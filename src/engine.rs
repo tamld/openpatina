@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 use crate::Result;
 use crate::fault::fault;
 use crate::index::{self, Search};
-use crate::record::{Record, Scope};
+use crate::record::{DECISION, Record, Scope};
 use crate::store::Store;
 use crate::words::terms;
 
@@ -21,6 +21,8 @@ const TAIL: i64 = 256;
 /// The most a read looks through, for the case that a bulk load is running.
 const TAIL_LIMIT: i64 = 4096;
 
+/// Places in an answer that belong to decisions of the caller's project.
+const OWN: usize = 2;
 /// A process that hangs while it holds the lock must not make every other agent hang too.
 const PATIENCE: Duration = Duration::from_secs(20);
 
@@ -88,6 +90,22 @@ impl Engine {
     }
 
     /// Best records for the words, inside the scope.
+    /// Like `ask`, but the best decisions of the project the caller works in always have a place.
+    /// In a large memory the notes of other projects would push them out.
+    pub fn ask_from(&self, here: &str, words: &str, scope: &Scope, limit: usize) -> Result<Answer> {
+        let mut all = self.ask(words, scope, limit)?;
+        if here.is_empty() || !scope.project.is_empty() || !(scope.kind.is_empty() || scope.kind == DECISION) {
+            return Ok(all);
+        }
+        let own = Scope { project: here.into(), kind: DECISION.into(), ..scope.clone() };
+        let mut hits = self.ask(words, &own, OWN)?.hits;
+        all.hits.retain(|a| hits.iter().all(|h| h.1.id != a.1.id));
+        hits.append(&mut all.hits);
+        hits.sort_by_key(|h| h.1.status == "superseded");
+        hits.truncate(limit);
+        Ok(Answer { hits, ..all })
+    }
+
     pub fn ask(&self, words: &str, scope: &Scope, limit: usize) -> Result<Answer> {
         let terms = terms(words);
         // Position first: the index can only be newer than this, so no record falls in between.

@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.0 - 2026-12-27
+The memory loop: record, reuse, change.
+
+- `used` takes `worked` and `failed`. `ask` shows results; before, they were stored and never shown. Results also go into the Markdown file of the decision and come back with `import`.
+- A condition can carry a `check` that a later agent reads and runs. `ask` says when `review_by` has passed.
+- `supersedes` needs `supersedes_reason`: `expired` or `was_wrong`. A decision can be replaced only once.
+- `decide` refuses a second active decision on the same subject until the writer says what became of the first (`supersedes` or `coexists_with`).
+- The project comes from the Git folder. `.recall.json` sets a name and a folder for decision files. `guide` and the MCP instructions show what is open there.
+- Replaced decisions come after active ones. An unknown project is named as such. An answer stays near 4 KB, also with `--json`.
+- One lock for steps that look first and write later. It closes three races that could lose a decision or a result.
+- Titles with several lines, floods and links out of a repository are refused.
+
+**Changed for callers:** `ask --json` has `status`, `decisions`, `knowledge`, `next`. With `--json`, errors are JSON on standard output, with a `code`. `supersedes` alone is refused.
+
 ## 0.1.2 - 2026-12-27
 First version with ready-made files for macOS (Apple silicon), Linux and Windows. Every argument and every MCP field has a description. 0.1.0 and 0.1.1 were tagged but not published.
 

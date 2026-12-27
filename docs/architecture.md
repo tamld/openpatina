@@ -2,7 +2,7 @@
 
 ```
  agents ── CLI ─┐
- agents ── MCP ─┼─> engine ──> store   records.sqlite   every record, links, reported uses
+ agents ── MCP ─┼─> engine ──> store   records.sqlite   every record, links, results
  scripts ─ JSON ┘      │
                        └─────> index   index-1/         search only, can be rebuilt
  Markdown notes ── import ──> store
@@ -17,8 +17,12 @@
 | `tail` | Scores records that are newer than the index |
 | `engine` | Joins the three: `put`, `ask`, `refresh` |
 | `decision`, `facts` | Rules for what may be stored |
+| `decide`, `rivals` | Store a decision, retire the old one, ask about a similar one |
+| `uses` | Results of a decision, in the store and in its file |
+| `project`, `brief` | Which project the caller is in, and what is open there |
+| `view` | What an answer contains and how long it may be; the same for text, JSON and MCP |
 | `read_only` | Opens the memory where writing is not allowed, for example in an agent sandbox |
-| `trace`, `uses` | Follow links in both directions; reported uses |
+| `trace`, `lists` | Follow links in both directions; plain lists from the store |
 | `import` | Mirrors a folder of Markdown |
 | `cli`, `mcp`, `answer` | The ways in, and how an answer looks |
 
@@ -28,6 +32,19 @@
 2. A search asks the index, then looks through the records that are newer than the index, and ranks both with the same formula (BM25). So a record is found as soon as it is written, and a reader never waits for the index.
 3. When more than 256 records wait, the next writer updates the index. Only one process can do this at a time; the others go on.
 4. During a bulk load a search looks at the newest 4,096 waiting records at most and says that the answer is incomplete.
+
+## When several agents change the same thing
+
+| Danger | What prevents it | Test |
+|---|---|---|
+| Two writes at once | SQLite orders them; a waiting writer tries again | `parallel_processes_lose_nothing` |
+| Two agents both see "no such decision" and both store one | One lock from the check to the write; the second is told | `of_many_agents_with_the_same_decision_exactly_one_wins` |
+| A result is reported while the decision file is rewritten | The same lock; the file is replaced in one step | `results_reported_while_a_decision_is_replaced_all_survive` |
+| An import takes a brand new decision for a deleted file | The same lock around the whole import | `an_import_never_removes_a_decision_that_is_being_written` |
+| A process dies with the lock | The system frees it | kill run in `examples/load` |
+| A process hangs with the lock | Searches never need it; writers give up after 20 seconds and say so | `searching_goes_on_while_a_hanging_process_holds_the_lock` |
+
+Every test of the lock was also run with the lock taken out, and failed then. What the lock cannot prevent: two agents that act on the same old answer in the outside world. The answer of `decide` to the second one is the first sign of it.
 
 ## Decisions
 

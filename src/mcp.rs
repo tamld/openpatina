@@ -96,7 +96,7 @@ fn call(s: &mut Session, name: &str, args: Value) -> Result<String> {
     match name {
         "memory_ask" => {
             let q: Ask = serde_json::from_value(args)?;
-            let found = e.ask(&q.words, &q.scope, q.limit.min(50))?;
+            let found = e.ask_from(s.here.map_or("", |p| &p.name), &q.words, &q.scope, q.limit.min(50))?;
             Ok(answer::text(&view::view(e, found, &q.scope)?))
         }
         "memory_get" => {

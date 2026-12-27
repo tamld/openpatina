@@ -122,3 +122,20 @@ fn a_repository_cannot_lead_a_write_out_of_itself() {
         assert!(!o.status.success() && text(&o).contains("inside the project"), "{bad}: {}", text(&o));
     }
 }
+
+#[test]
+fn decisions_of_this_project_are_not_pushed_out_by_other_notes() {
+    let h = Home::new("crowd");
+    let (lab, home) = (project(&h), h.0.join("data"));
+    let o = run_in(&lab, &home, &["decide"], &waf("Run the homelab without a WAF", "Little RAM", &json!({})));
+    assert!(o.status.success(), "{}", text(&o));
+    let notes: String = (0..40)
+        .map(|i| format!("{}\n", json!({"title": format!("WAF web firewall reverse proxy {i}"), "body": "web firewall", "project": "wiki"})))
+        .collect();
+    assert!(run_in(&lab, &home, &["add", "--jsonl"], &notes).status.success());
+    let ask = ["ask", "WAF", "web", "firewall", "reverse", "proxy"];
+    let inside = text(&run_in(&lab, &home, &ask, ""));
+    assert!(inside.contains("without a WAF") && inside.contains("KNOWLEDGE"), "{inside}");
+    let outside = text(&run_in(&std::env::temp_dir(), &home, &ask, ""));
+    assert!(!outside.contains("without a WAF"), "the crowd is too small to test anything: {outside}");
+}

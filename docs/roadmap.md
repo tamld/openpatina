@@ -2,13 +2,13 @@
 
 Each step has a gate: a number that must be reached before the step is called done. No dates.
 
-## 0.1 Usable tool (this version)
+## 0.1 Usable tool (done)
 CLI, MCP server, skill, import, decisions with context, load and accuracy programs.
 
-## 0.2 Real use
-- Use it in daily sessions; replace the Python runtime where it is at least as good.
-- Say in an answer when `review_by` has passed.
-- **Gate:** ten reported uses from real work, at least one that changed a plan. 100 questions in the accuracy set, taken from real sessions.
+## 0.2 The memory loop (this version)
+Record, reuse, change: results, reasons for a replacement, overdue conditions, similar decisions, project from the folder.
+- **Gate for the code:** agents that know nothing of each other pass the five steps of [`evals/waf-story.py`](../evals/). See the results there.
+- **Gate for the idea, still open:** ten reported uses from real work, at least one that changed a plan and one `failed` that a later agent met. 100 questions in the accuracy set, taken from real sessions and not written by the author.
 
 ## 0.3 Search by meaning (`openspec/changes/add-meaning-search`)
 Small word vectors computed on the machine, joined with word search.
@@ -21,6 +21,10 @@ Before anyone else uses the tool or the repository becomes public.
 ## 0.5 Code graph (`openspec/changes/add-code-graph`)
 Tree-sitter reads the source; functions and their calls become records and links.
 - **Gate:** on real questions ("who calls this", "what breaks"), as many right answers as a search through the files, with a fifth of the tokens or less.
+
+## A judge for meaning, next to the core
+Words cannot show that two decisions contradict each other. A small model can be asked when a decision is **stored**, as a separate program; `ask` stays without a model.
+- **Gate:** at least 80% of real contradictions found, fewer than 10% false alarms, on cases that were collected before.
 
 ## Later, only with a measured need
 - **Ranking by links** (personalized PageRank from the first hits). Test on questions that need two records to answer.

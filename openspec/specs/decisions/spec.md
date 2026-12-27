@@ -32,3 +32,36 @@ The system SHALL give the same decision, status and links when its Markdown file
 #### Scenario: New machine
 - **WHEN** a folder of decision files is imported into an empty store
 - **THEN** active and superseded decisions are the same as before
+- **AND** results that were reported as `worked` or `failed` are there too
+
+### Requirement: Results come back
+The system SHALL show how a decision was used and how it turned out whenever the decision is found.
+
+#### Scenario: It failed before
+- **WHEN** an agent reported `failed` and another agent finds the decision later
+- **THEN** the answer names the day, who reported it, and what happened
+
+### Requirement: Conditions are to be measured
+The system SHALL show every condition with its check, and MUST NOT run a check.
+
+#### Scenario: Review date has passed
+- **WHEN** a decision is found after its `review_by` date
+- **THEN** the answer says so and tells the reader to measure the conditions first
+
+### Requirement: No silent second truth
+The system MUST refuse a decision while a similar one is active in the same project, unless the writer says what became of it.
+
+#### Scenario: Old choice was not mentioned
+- **WHEN** an agent stores a decision on the subject of an active one
+- **THEN** nothing is stored and the error names the old one and the possible answers
+
+#### Scenario: Old choice is replaced
+- **WHEN** `supersedes` is given without `expired` or `was_wrong`
+- **THEN** the decision is refused
+
+### Requirement: One winner
+The system MUST store exactly one of several equal decisions that arrive at the same time, and keep every result that is reported meanwhile.
+
+#### Scenario: Eight agents at once
+- **WHEN** eight agents store the same decision at the same moment
+- **THEN** one succeeds, seven are told that it exists, and the stored text is that of the winner

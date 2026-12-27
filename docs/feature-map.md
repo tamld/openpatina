@@ -9,7 +9,12 @@ Status: **done** is tested, **next** is specified in `openspec/changes`, **later
 | Know why, and what replaced it | `trace` | `memory_trace` | done |
 | Record a choice with its context | `decide` | `decision_record` | done |
 | Record a fact | `add` | `memory_add` | done |
-| Prove that memory helps | `used` | `decision_used` | done |
+| Know what must be measured, and how | `check` in `ask` | same | done |
+| Learn what went wrong last time | `ask` | same | done |
+| Report the effect now and the result later | `used` | `decision_used` | done |
+| Not create a second truth | `decide` asks | `decision_record` asks | done |
+| See what is open when a session starts | `guide` | instructions | done |
+| Tell a wrong project name from "never decided" | `ask` | same | done |
 | Limit an answer to a project, host or task | `--project` ... | same fields | done |
 | Learn the tool without a README | `guide`, `--help` | instructions, tool texts | done |
 | Install as a skill | `skill --install` | | done |
@@ -19,5 +24,5 @@ Status: **done** is tested, **next** is specified in `openspec/changes`, **later
 | Ask about code: who calls this, what breaks | | | next: `add-code-graph` |
 | Refuse secrets, sign releases | | | next: `harden-security` |
 | Rank by links between records | | | later |
-| Sort by age, mark overdue decisions | | | later |
+| Check meaning: contradictions, vague conditions | | | later, outside of the core |
 | Look at the memory in a window | | | later |

@@ -98,7 +98,7 @@
     },
     {
       "name": "memory_add",
-      "description": "Store one fact worth keeping. Not for choices (use decision_record), secrets, or what code and Git already show.",
+      "description": "Store one fact worth keeping. Not for choices (use decision_record), secrets, or what code and Git already show. Trouble or success with something that was decided belongs to decision_used, not here.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -304,7 +304,7 @@
     },
     {
       "name": "decision_used",
-      "description": "Say what a recalled decision did to your work, also when its conditions did not hold.",
+      "description": "Add to a decision what became of it. Call it after you used one, also when its conditions did not hold. Call it with failed or worked when something that was decided causes trouble or proves itself, also when the user tells you about it: only then does the next agent see it together with the decision.",
       "inputSchema": {
         "type": "object",
         "properties": {

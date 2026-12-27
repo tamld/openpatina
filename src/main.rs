@@ -62,7 +62,8 @@ fn run(cli: Cli) -> Result<()> {
     match cli.command {
         Command::Ask { words, scope, limit } => {
             let scope = scope.into();
-            let found = view::view(&e, e.ask(&words.join(" "), &scope, limit)?, &scope)?;
+            let home = here.map(|p| p.name).unwrap_or_default();
+            let found = view::view(&e, e.ask_from(&home, &words.join(" "), &scope, limit)?, &scope)?;
             say(answer::text(&found), json!(found));
         }
         Command::Get { id } => {

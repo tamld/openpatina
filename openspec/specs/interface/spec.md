@@ -48,3 +48,24 @@ The system SHALL answer searches when the data folder can be read but not change
 - **WHEN** an agent may read the data folder but not write to it
 - **THEN** `recall ask` answers from the index and the newest records
 - **AND** `recall add` fails and names the MCP tools as the way to write
+
+### Requirement: The project is known
+The system SHALL take the project from the folder in which it is started, and MUST NOT write outside of that folder because of a settings file in it.
+
+#### Scenario: Settings lead outside
+- **WHEN** `.recall.json` names a folder outside of the project, by its text or through a link
+- **THEN** the command fails and nothing is written
+
+### Requirement: Nothing found is explained
+The system SHALL tell a name that does not exist from a question without a match.
+
+#### Scenario: Misspelled project
+- **WHEN** a search names a project that has no records
+- **THEN** the answer says that it does not exist and lists known ones
+
+### Requirement: Answers stay short
+The system SHALL keep an answer near 4 KB in every format, and MUST say when a record was shortened.
+
+#### Scenario: Huge record
+- **WHEN** a found decision has thousands of lines
+- **THEN** the answer shows the choice and the first conditions, and says how many lines are missing

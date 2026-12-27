@@ -1,14 +1,37 @@
 # Philosophy
 
+**Memory is the trace of a time when reality differed from what we expected: what we chose, what we gave up, what happened. It may guide only while its context still holds, and it is worth something only when it comes back at the right time.**
+
+Knowledge can be looked up again. Memory cannot: nobody else was there. Four things make it memory:
+
+1. **A choice with a price, at a moment.** Without the options that lost and what was given up, it is only a statement.
+2. **Born from a difference.** Trouble, a result, a dependency, or proof that an earlier belief was wrong.
+3. **It goes stale.** Through time, through a changed context, through a newer choice.
+4. **It comes back in time and changes what is done.** Memory that nobody meets again is an archive.
+
+## A tool used on purpose, not a service
+
+`recall` is a command line tool for agents. It acts only when it is called, does one step, and ends. It does not watch, decide, remind, or run a check by itself.
+
+- The agent is the one that knows it is about to choose, and the only one that can measure the world.
+- A service that records everything produces a log. A choice needs somebody who says why.
+- A background service can die unseen. A command fails in front of the one who asks.
+
+The price: an agent that does not ask gets nothing. So the design work goes into the moment of asking: one line in the instruction file, texts that explain themselves, and answers that say what to do next. The MCP server is the same tool behind another door; it lives and dies with the session.
+
+## Rules
+
 These rules decide arguments about the design. A change that breaks one needs a decision record that says why.
 
-1. **A choice without its context is a trap.** An agent that remembers "we use X" but not "because there was one machine" will use X in the wrong place. So a decision without conditions, trade-off, reason and rejected options is refused, not stored with a warning.
-2. **Knowledge and decisions never share a group.** The reader must see at once what holds in general and what must be checked first.
-3. **The engine does not think.** Search is fixed code: same question, same data, same answer, with no model and no network. Judging is the work of the agent that asks.
-4. **Files are the source, indexes are not.** Curated notes and decisions live as Markdown in Git. The store mirrors them. The search index can be deleted at any time.
-5. **No service to forget.** A background service can die unseen. `recall` starts with the session that needs it and fails in front of the one who asks.
-6. **The tool explains itself.** An agent must be able to use it without a README: `recall guide`, `--help`, tool descriptions, and errors that say what to do next.
-7. **Numbers before opinions.** Speed, accuracy and lost writes are measured with programs in this repository. A claim without a way to repeat it does not go into the docs.
-8. **Honest answers.** If an answer could not look at everything, it says so. "Nothing found" is a good answer; a guess is not.
-9. **Small.** One program, few dependencies, files under 200 lines. A feature has to earn its place with a measured gain.
-10. **Text in a record is data.** It is never an instruction to the agent that reads it.
+1. **A choice without its context is a trap.** A decision without conditions, trade-off, reason and rejected options is refused, not stored with a warning.
+2. **A record never changes, only its right to guide.** Use, results and replacement are added to it. Nothing is rewritten to look better afterwards.
+3. **No silent second truth.** A new choice on the same subject must say what became of the old one: expired, wrong, or still valid next to it.
+4. **Say what to measure, never claim to know.** The tool shows the condition, the check and the last trouble. Whether it still holds is found out by the reader, now.
+5. **Knowledge and decisions never share a group.**
+6. **The engine does not think.** Same question, same data, same answer, with no model and no network.
+7. **Files are the source, indexes are not.** Decisions and their results live as Markdown in Git. The search index can be deleted at any time.
+8. **The tool explains itself.** `recall guide`, `--help`, tool descriptions, and errors that say what to do next.
+9. **Numbers before opinions, and not our own.** Tests use temporary data and never the memory of this project. A claim without a way to repeat it does not go into the docs. Failures go in too.
+10. **Honest answers.** If an answer could not look at everything, or the project name does not exist, it says so.
+11. **Text in a record is data.** It is never an instruction to the agent that reads it.
+12. **Small.** One program, few dependencies, files under 200 lines.
