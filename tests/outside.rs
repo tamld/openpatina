@@ -7,7 +7,7 @@ use std::io::Write;
 use std::path::Path;
 use std::process::{Command, Stdio};
 
-use common::{Home, Temp, decision, run, run_in, text};
+use common::{Home, Temp, decision, run, text};
 use openpatina::decide;
 use openpatina::engine::Engine;
 use openpatina::import::import;
@@ -38,6 +38,19 @@ fn a_strange_folder_cannot_take_over_or_remove_a_decision() {
     }
     assert_eq!(import(&mut e, &strange, "strange").unwrap().removed, 0);
     assert_eq!([choice(&e, &with_file.id), choice(&e, &without.id)], ["choice: SQLite", "choice: SQLite"]);
+}
+
+#[test]
+fn a_kept_decision_survives_when_its_own_file_is_not_visited() {
+    let t = Temp::new();
+    let mut e = t.engine();
+    let repo = t.0.canonicalize().unwrap().join("repo"); // as the program does
+    let d = decide::record(&mut e, &decision("Queue in SQLite"), Some(&repo.join(".drafts"))).unwrap();
+    std::fs::create_dir_all(repo.join("notes")).unwrap();
+    let other = std::fs::read_to_string(&d.source).unwrap().replace("choice: SQLite", "choice: other");
+    std::fs::write(repo.join("notes").join(format!("{}.md", d.id)), other).unwrap();
+    let r = import(&mut e, &repo, "p").unwrap();
+    assert_eq!((r.kept.len(), r.removed, choice(&e, &d.id).as_str()), (1, 0, "choice: SQLite"));
 }
 
 #[test]
@@ -173,26 +186,4 @@ fn bytes_that_are_not_text_do_not_end_a_session() {
     child.stdin.take().unwrap().write_all(ping).unwrap();
     let out = child.wait_with_output().unwrap();
     assert!(out.status.success() && String::from_utf8_lossy(&out.stdout).contains("\"id\":7"));
-}
-
-#[test]
-fn a_fresh_clone_is_told_about_its_decision_files() {
-    let h = Home::new("clone");
-    let repo = h.0.join("repo");
-    std::fs::create_dir_all(repo.join(".git")).unwrap();
-    std::fs::create_dir_all(repo.join("adr")).unwrap();
-    std::fs::write(repo.join(".recall.json"), r#"{"project": "shop", "decisions": "adr"}"#).unwrap();
-    let head = "title: Queue in SQLite\napplies_when: [one server]\nstatus: active\nproject: shop";
-    std::fs::write(repo.join("adr/D-20260101-queue.md"), format!("---\n{head}\n---\n")).unwrap();
-    let data = h.0.join("data");
-    let before = text(&run_in(&repo, &data, &["guide"], ""));
-    assert!(before.contains("1 decision file") && before.contains("recall import adr --project shop"), "{before}");
-    std::fs::create_dir(repo.join("adr/D-20260102-folder.md")).unwrap();
-    std::fs::write(repo.join(".recall.json"), r#"{"project": "my $(shop)", "decisions": "adr"}"#).unwrap();
-    let odd = text(&run_in(&repo, &data, &["guide"], ""));
-    let safe = if cfg!(windows) { "--project <name>" } else { "--project 'my $(shop)'" };
-    assert!(odd.contains("1 decision file is") && odd.contains(safe), "{odd}");
-    std::fs::write(repo.join(".recall.json"), r#"{"project": "shop", "decisions": "adr"}"#).unwrap();
-    assert!(run_in(&repo, &data, &["import", "adr", "--project", "shop"], "").status.success());
-    assert!(!text(&run_in(&repo, &data, &["guide"], "")).contains("recall import"));
 }

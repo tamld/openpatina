@@ -30,6 +30,7 @@ pub fn import(engine: &mut Engine, root: &Path, project: &str) -> Result<Report>
     files.sort();
     let names: HashMap<String, String> =
         files.iter().filter_map(|f| Some((f.file_stem()?.to_str()?.to_owned(), id(root, f, project)))).collect();
+    let ids: HashSet<String> = files.iter().map(|f| id(root, f, project)).collect();
     let mut report = Report::default();
     let (mut changed, mut results, mut seen) = (Vec::new(), Vec::new(), HashSet::new());
     for file in &files {
@@ -40,9 +41,8 @@ pub fn import(engine: &mut Engine, root: &Path, project: &str) -> Result<Report>
         let old = engine.store.by_id(&id)?;
         // Ids of decisions are the same everywhere, so a strange folder could replace what is stored.
         if let Some(old) = old.as_ref().filter(|old| elsewhere(old, file)) {
-            // The same text is no conflict: a second clone of the same repository.
             match same(old, &Record { source: old.source.clone(), project: old.project.clone(), ..record }) {
-                true => report.unchanged += 1,
+                true => report.unchanged += 1, // a second clone of the same repository
                 false => report.kept.push(id),
             }
             continue;
@@ -68,7 +68,7 @@ pub fn import(engine: &mut Engine, root: &Path, project: &str) -> Result<Report>
     }
     for (id, source) in engine.store.sources(&format!("{}{}", root.display(), std::path::MAIN_SEPARATOR))? {
         // A fact may name a file as its source without being that file.
-        if !seen.contains(&id) && is_from(&id, root, Path::new(&source)) {
+        if !ids.contains(&id) && is_from(&id, root, Path::new(&source)) {
             report.removed += usize::from(engine.store.delete(&id)?);
         }
     }
