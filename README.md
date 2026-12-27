@@ -11,7 +11,14 @@ Searches need no model, no network, and no background service.
 
 ## Install
 
-Needs Rust 1.88 or newer.
+Ready-made files for macOS (Apple silicon), Linux and Windows are in the releases:
+
+```sh
+gh release download -R tamld/agent-recall -p '*aarch64-apple-darwin*'   # or x86_64-unknown-linux-musl, x86_64-pc-windows-msvc
+shasum -a 256 -c *.sha256 && tar -xzf recall-*.tar.gz && mv recall-*/recall ~/.local/bin/
+```
+
+Or build it, with Rust 1.88 or newer:
 
 ```sh
 ./scripts/install.sh            # builds and copies `recall` to ~/.local/bin
