@@ -16,7 +16,8 @@ Status: **done** is tested, **next** is specified in `openspec/changes`, **later
 | See what is open when a session starts | `guide` | instructions | done |
 | Tell a wrong project name from "never decided" | `ask` | same | done |
 | Limit an answer to a project, host or task | `--project` ... | same fields | done |
-| Meet a decision without asking | `hook` | | done for Claude Code and codex |
+| Meet a decision without asking | `hook` | | done for Claude Code |
+| The same in codex | `hook --config codex` | | built, not yet tried inside codex |
 | The same in opencode | | | next |
 | Learn the tool without a README | `guide`, `--help` | instructions, tool texts | done |
 | Install as a skill | `skill --install` | | done |

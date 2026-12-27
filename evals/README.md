@@ -21,7 +21,7 @@ Five questions about a made-up server: an unusual rule, a replaced decision, one
 - **Over MCP recall did no better than files.** An agent that looks finds a small folder of decisions just as well.
 - **The one miss of the hook:** lightning-30b read that 16 GB were free, and still repeated the old "no" whose condition was "less than 2 GB".
 - **Cost with codex**, median tokens per question that needed the memory: files 6,400, MCP 5,300, hook 3,300.
-- **What the first run found:** codex with the hook gave 6 right answers and dropped 4 right decisions, because the answer told it to measure every condition and one could not be measured. The wording was changed, and the table shows the run after it. In that run the hook setting still got the whole answer of `recall ask`; the two nemotron models got the output of the real `recall hook`. Installed as a real hook in Claude Code with Haiku it gave 5 of 5.
+- **What the first run found:** codex with the hook gave 6 right answers and dropped 4 right decisions, because the answer told it to measure every condition and one could not be measured. The wording was changed, and the table shows the run after it. In that run the hook setting still got the whole answer of `recall ask`; the two nemotron models got the output of the real `recall hook`. Installed as a real hook in Claude Code with Haiku it gave 5 of 5. Codex refuses a new hook until its user trusts it, so there the hook itself has not run yet.
 - **Thrown away:** the first runs with opencode. Those agents read the folders next to their own and found the memory of other runs, so even "no memory" knew the rule. Each run now has a random folder, and a run that looks at another one is not counted.
 
 ## Does a model ask at all? `asks-first.py`

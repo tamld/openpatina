@@ -10,7 +10,7 @@ The memory loop: record, reuse, change.
 - The project comes from the Git folder. `.recall.json` sets a name and a folder for decision files. `guide` and the MCP instructions show what is open there.
 - Replaced decisions come after active ones. An unknown project is named as such. An answer stays near 4 KB, also with `--json`.
 - The reminder for instruction files also covers advice and results. One model asked the memory in 10 of 12 requests for advice, before in 3 of 11; another one still ignores it. Codex then attached good and bad news to the decision in 12 of 12 runs, before in 3 of 12.
-- `recall hook`: Claude Code and codex can put fitting decisions in front of a request. Off until the user adds it.
+- `recall hook`: Claude Code can put fitting decisions in front of a request. Off until the user adds it. The setup for codex is printed too, but was not tried inside codex.
 - An answer says what to do when a condition cannot be measured: follow the decision and name it. Before, codex dropped such decisions.
 - One lock for steps that look first and write later. It closes three races that could lose a decision or a result.
 - Titles with several lines, floods and links out of a repository are refused.

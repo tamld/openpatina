@@ -23,13 +23,15 @@ gh release download -R tamld/agent-recall -p '*aarch64-apple-darwin*'   # or x86
 shasum -a 256 -c *.sha256 && tar -xzf recall-*.tar.gz && mv recall-*/recall ~/.local/bin/
 ```
 
+The hook was tried inside Claude Code. It also prints a setup for codex, which runs a new hook only after you have trusted it there; that has not been tried yet.
+
 Or build it, with Rust 1.89 or newer:
 
 ```sh
 ./scripts/install.sh            # builds and copies `recall` to ~/.local/bin
 recall skill --install ~/.claude/skills
 recall mcp --config claude      # prints the setup line for a client: claude, codex, opencode
-recall hook --config claude     # optional: decisions arrive without being asked for; claude, codex
+recall hook --config claude     # optional: decisions arrive without being asked for
 ```
 
 ## Use
