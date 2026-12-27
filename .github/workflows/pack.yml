@@ -1,0 +1,47 @@
+# Builds the file for one system from a tag, tries it, and adds it to the release.
+# Called by ci for each new tag. By hand, to repeat one system:
+#   gh workflow run pack.yml -f tag=v0.1.2 -f os=windows-latest -f target=x86_64-pc-windows-msvc
+name: pack
+on:
+  workflow_call:
+    inputs:
+      tag: { type: string, required: true }
+      os: { type: string, required: true }
+      target: { type: string, required: true }
+  workflow_dispatch:
+    inputs:
+      tag: { type: string, required: true }
+      os: { type: string, required: true }
+      target: { type: string, required: true }
+permissions:
+  contents: write
+jobs:
+  pack:
+    runs-on: ${{ inputs.os }}
+    timeout-minutes: 25
+    env:
+      TAG: ${{ inputs.tag }}
+      TARGET: ${{ inputs.target }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - shell: bash
+        run: rustup toolchain install stable --profile minimal -t "$TARGET" && rustup default stable
+      - if: runner.os == 'macOS'
+        run: cargo test --locked
+      - name: Pack, try and upload
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          scripts/package.sh "$TARGET" "$TAG"
+          # A relative folder: tar on Windows does not accept a path with a drive letter.
+          mkdir try
+          tar -xzf dist/*.tar.gz -C try
+          try/recall-*/recall --home try/data add "packed file works"
+          try/recall-*/recall --home try/data ask packed | grep "packed file works"
+          gh release create "$TAG" --title "$TAG" --notes-file CHANGELOG.md || true
+          gh release upload "$TAG" dist/* --clobber
