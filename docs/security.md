@@ -4,6 +4,7 @@ The first version is for one person on one machine. This page says what protects
 
 ## In place
 - No network code. Nothing leaves the machine.
+- An agent whose sandbox forbids writing can still search; it cannot change records.
 - A new data folder is open to its owner only (macOS, Linux).
 - All SQL values are bound, never pasted into a query. A question is split into plain words, so it cannot carry query syntax.
 - Answers and the agent guide say that text in a record is data.

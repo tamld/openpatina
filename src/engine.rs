@@ -35,7 +35,8 @@ impl Engine {
     pub fn open(dir: &Path) -> Result<Self> {
         private_folder(dir)?;
         let store = Store::open(&dir.join("records.sqlite"))?;
-        Ok(Self { store, search: Search::open(&dir.join(index::FOLDER))? })
+        let search = Search::open(&dir.join(index::FOLDER), store.is_writable())?;
+        Ok(Self { store, search })
     }
 
     /// Store records. They can be found as soon as this returns.
@@ -53,7 +54,7 @@ impl Engine {
         let start = Instant::now();
         loop {
             let behind = target - self.search.position()?;
-            if behind <= 0 || start.elapsed() >= wait {
+            if behind <= 0 || start.elapsed() >= wait || !self.store.is_writable() {
                 return Ok(behind.max(0));
             }
             if !self.search.catch_up(&self.store)? {

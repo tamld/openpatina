@@ -33,3 +33,11 @@ The system SHALL offer asking, reading, tracing, adding, deciding and reporting 
 #### Scenario: Agent without a shell
 - **WHEN** an agent can only use MCP
 - **THEN** it can do all six
+
+### Requirement: Reading works in a sandbox
+The system SHALL answer searches when the data folder can be read but not changed, and MUST refuse writes there with a hint.
+
+#### Scenario: Agent sandbox
+- **WHEN** an agent may read the data folder but not write to it
+- **THEN** `recall ask` answers from the index and the newest records
+- **AND** `recall add` fails and names the MCP tools as the way to write

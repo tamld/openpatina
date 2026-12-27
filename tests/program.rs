@@ -1,41 +1,9 @@
 //! The real program, as an agent meets it.
 
-use std::io::Write;
-use std::path::{Path, PathBuf};
-use std::process::{Command, Output, Stdio};
+mod common;
 
+use common::{Home, run, text};
 use serde_json::{Value, json};
-
-struct Home(PathBuf);
-impl Home {
-    fn new(name: &str) -> Self {
-        let dir = std::env::temp_dir().join(format!("recall-program-{}-{name}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        Self(dir)
-    }
-}
-impl Drop for Home {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.0);
-    }
-}
-
-fn run(home: &Path, args: &[&str], input: &str) -> Output {
-    let mut child = Command::new(env!("CARGO_BIN_EXE_recall"))
-        .env("RECALL_HOME", home)
-        .args(args)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .unwrap();
-    let _ = child.stdin.take().unwrap().write_all(input.as_bytes());
-    child.wait_with_output().unwrap()
-}
-
-fn text(o: &Output) -> String {
-    format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr))
-}
 
 #[test]
 fn an_agent_can_learn_the_tool_from_the_tool() {
@@ -105,48 +73,4 @@ fn an_mcp_session_works_from_start_to_end() {
     assert_eq!(r[4]["result"]["isError"], true);
     assert_eq!(r[5]["error"]["code"], -32700);
     assert_eq!(r[6]["result"], json!({}));
-}
-
-#[test]
-fn parallel_processes_lose_nothing() {
-    let h = Home::new("parallel");
-    let workers: Vec<_> = (0..8)
-        .map(|w| {
-            let home = h.0.clone();
-            std::thread::spawn(move || {
-                for batch in 0..5 {
-                    let lines: String = (0..60)
-                        .map(|i| {
-                            json!({"id": format!("{w}-{batch}-{i}"), "title": format!("note{w}x{batch}x{i}")})
-                                .to_string()
-                                + "\n"
-                        })
-                        .collect();
-                    let o = run(&home, &["add", "--jsonl"], &lines);
-                    assert!(o.status.success(), "{}", text(&o));
-                }
-            })
-        })
-        .collect();
-    workers.into_iter().for_each(|w| w.join().unwrap());
-    assert!(text(&run(&h.0, &["status"], "")).contains("records 2400\nnot indexed 0"));
-    assert!(text(&run(&h.0, &["ask", "note7x4x59"], "")).contains("7-4-59"));
-}
-
-#[test]
-fn many_processes_may_start_on_an_empty_folder_at_once() {
-    for round in 0..15 {
-        let h = Home::new(&format!("first-{round}"));
-        let all: Vec<_> = (0..10)
-            .map(|i| {
-                let home = h.0.clone();
-                std::thread::spawn(move || run(&home, &["add", &format!("note {i}")], ""))
-            })
-            .collect();
-        for one in all {
-            let o = one.join().unwrap();
-            assert!(o.status.success(), "{}", text(&o));
-        }
-        assert!(text(&run(&h.0, &["status"], "")).contains("records 10\n"));
-    }
 }

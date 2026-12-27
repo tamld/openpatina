@@ -9,10 +9,12 @@ pub mod home;
 pub mod import;
 pub mod index;
 pub mod mcp;
+pub mod read_only;
 pub mod record;
 pub mod store;
 pub mod tail;
 pub mod trace;
+pub mod uses;
 pub mod words;
 
 pub type Error = Box<dyn std::error::Error + Send + Sync>;

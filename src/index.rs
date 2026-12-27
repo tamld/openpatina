@@ -6,12 +6,14 @@
 use std::path::Path;
 
 use tantivy::collector::TopDocs;
+use tantivy::directory::MmapDirectory;
 use tantivy::directory::error::LockError;
 use tantivy::query::{BooleanQuery, ConstScoreQuery, Occur, Query, TermQuery};
 use tantivy::schema::{FAST, Field, INDEXED, IndexRecordOption, STRING, Schema, TextFieldIndexing, TextOptions};
 use tantivy::{Index, IndexReader, IndexWriter, ReloadPolicy, TantivyDocument, TantivyError, Term};
 
 use crate::Result;
+use crate::read_only::ReadOnly;
 use crate::record::{Record, Scope};
 use crate::store::{Row1, Store};
 use crate::tail::TailScorer;
@@ -49,8 +51,7 @@ pub struct Hit {
 }
 
 impl Search {
-    pub fn open(dir: &Path) -> Result<Self> {
-        std::fs::create_dir_all(dir)?;
+    pub fn open(dir: &Path, writable: bool) -> Result<Self> {
         let text = TextOptions::default().set_indexing_options(
             TextFieldIndexing::default().set_tokenizer(ANALYZER).set_index_option(IndexRecordOption::WithFreqs),
         );
@@ -65,7 +66,13 @@ impl Search {
             task: b.add_text_field("task", STRING),
             status: b.add_text_field("status", STRING),
         };
-        let index = Index::open_or_create(tantivy::directory::MmapDirectory::open(dir)?, b.build())?;
+        let index = if writable {
+            std::fs::create_dir_all(dir)?;
+            Index::open_or_create(MmapDirectory::open(dir)?, b.build())?
+        } else {
+            let folder = || Ok::<_, crate::Error>(ReadOnly(MmapDirectory::open(dir)?));
+            Index::open(folder()?).or_else(|_| Index::open(folder()?).map_err(crate::Error::from))?
+        };
         index.tokenizers().register(ANALYZER, analyzer());
         let reader = index.reader_builder().reload_policy(ReloadPolicy::Manual).try_into()?;
         Ok(Self { index, reader, f })

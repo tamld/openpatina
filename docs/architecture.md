@@ -16,7 +16,8 @@
 | `tail` | Scores records that are newer than the index |
 | `engine` | Joins the three: `put`, `ask`, `refresh` |
 | `decision`, `facts` | Rules for what may be stored |
-| `trace` | Follows links in both directions |
+| `read_only` | Opens the memory where writing is not allowed, for example in an agent sandbox |
+| `trace`, `uses` | Follow links in both directions; reported uses |
 | `import` | Mirrors a folder of Markdown |
 | `cli`, `mcp`, `answer` | The ways in, and how an answer looks |
 

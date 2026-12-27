@@ -9,6 +9,7 @@ use std::time::{Duration, Instant};
 use rusqlite::{Connection, ErrorCode, OptionalExtension, Row, TransactionBehavior, params};
 
 use crate::Result;
+use crate::read_only;
 use crate::record::{Link, Record};
 
 const SCHEMA: &str = "
@@ -34,6 +35,7 @@ const WAIT: Duration = Duration::from_secs(15);
 
 pub struct Store {
     pub(crate) db: Connection,
+    writable: bool,
 }
 
 /// A stored row, as the index reads it.
@@ -45,6 +47,9 @@ pub struct Row1 {
 
 impl Store {
     pub fn open(path: &Path) -> Result<Self> {
+        if !read_only::is_writable(path) {
+            return Ok(Self { db: read_only::sqlite(path)?, writable: false });
+        }
         let db = Connection::open(path)?;
         db.busy_timeout(WAIT)?;
         // On first use several processes may switch the mode at once. SQLite does not
@@ -60,11 +65,20 @@ impl Store {
         // FULL: a confirmed write survives a power cut, not only a crash.
         db.pragma_update(None, "synchronous", "FULL")?;
         db.execute_batch(SCHEMA)?;
-        Ok(Self { db })
+        Ok(Self { db, writable: true })
+    }
+
+    pub fn is_writable(&self) -> bool {
+        self.writable
+    }
+
+    pub(crate) fn must_be_writable(&self) -> Result<()> {
+        if self.writable { Ok(()) } else { Err(read_only::HINT.into()) }
     }
 
     /// Insert or replace records in one transaction. Returns the last `seq`.
     pub fn put(&mut self, records: &[Record]) -> Result<i64> {
+        self.must_be_writable()?;
         let tx = self.db.transaction_with_behavior(TransactionBehavior::Immediate)?;
         {
             let mut ins = tx.prepare_cached(
@@ -101,6 +115,7 @@ impl Store {
 
     /// Mark a record as deleted; the row stays so the index can learn about it.
     pub fn delete(&mut self, id: &str) -> Result<bool> {
+        self.must_be_writable()?;
         let tx = self.db.transaction_with_behavior(TransactionBehavior::Immediate)?;
         let n = tx.execute(
             "INSERT OR REPLACE INTO records
@@ -119,16 +134,6 @@ impl Store {
 
     pub fn count(&self) -> Result<i64> {
         Ok(self.db.query_row("SELECT count(*) FROM records WHERE deleted = 0", [], |r| r.get(0))?)
-    }
-
-    pub fn log_use(&self, day: &str, id: &str, effect: &str, note: &str, actor: &str) -> Result<()> {
-        self.db.execute("INSERT INTO uses VALUES (?1,?2,?3,?4,?5)", [day, id, effect, note, actor])?;
-        Ok(())
-    }
-
-    /// How often recalled records changed or guided work.
-    pub fn use_count(&self) -> Result<i64> {
-        Ok(self.db.query_row("SELECT count(*) FROM uses", [], |r| r.get(0))?)
     }
 
     /// Ids of the records that came from files whose path starts with `prefix`.
