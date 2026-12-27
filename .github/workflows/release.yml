@@ -1,0 +1,104 @@
+# Builds, checks, signs and publishes a release from a tag such as v0.2.1.
+# Started by hand it does the same, but publishes nothing: gh workflow run release.yml
+name: release
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - name: The tag is on main and names the version of the source
+        if: github.ref_type == 'tag'
+        run: |
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::the tag is not on main"; exit 1; }
+          test "$GITHUB_REF_NAME" = "v$(scripts/version.sh)" || { echo "::error::tag and Cargo.toml differ"; exit 1; }
+          grep -q "^## $(scripts/version.sh) " CHANGELOG.md || { echo "::error::no entry in CHANGELOG.md"; exit 1; }
+  test:
+    needs: tag
+    uses: ./.github/workflows/ci.yml
+  build:
+    needs: tag
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-latest, os: linux, arch: amd64 }
+          - { runner: ubuntu-24.04-arm, os: linux, arch: arm64 }
+          - { runner: windows-latest, os: windows, arch: amd64 }
+          - { runner: windows-11-arm, os: windows, arch: arm64 }
+          - { runner: macos-latest, os: darwin, arch: all }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - name: Tests that no other job runs on this system
+        if: runner.os == 'macOS'
+        run: cargo test --locked
+      - run: scripts/package.sh ${{ matrix.os }} ${{ matrix.arch }}
+      - name: Unpack it and use it
+        run: scripts/try-package.sh dist/agent-recall_*
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ${{ matrix.os }}-${{ matrix.arch }}
+          path: dist/agent-recall_*
+          if-no-files-found: error
+          retention-days: 7
+  publish:
+    needs: [test, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist
+          merge-multiple: true
+      - name: List of the parts in the program (SBOM)
+        env:
+          SYFT: "1.57.2"
+          SYFT_SHA256: ad92bd3ec1b94a3df01d4d0aec199afa9c42b72e86da436ff5f837914d32706b
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/syft.tgz" "https://github.com/anchore/syft/releases/download/v$SYFT/syft_${SYFT}_linux_amd64.tar.gz"
+          echo "$SYFT_SHA256  $RUNNER_TEMP/syft.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/syft.tgz" -C "$RUNNER_TEMP" syft
+          "$RUNNER_TEMP/syft" scan file:Cargo.lock -o "spdx-json=dist/agent-recall_$(scripts/version.sh).spdx.json"
+      - name: Every file is there, and its checksum
+        run: scripts/checksums.sh
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        if: github.ref_type == 'tag'
+      - name: Sign the checksums
+        if: github.ref_type == 'tag'
+        run: cosign sign-blob --yes --bundle dist/checksums.txt.sigstore.json dist/checksums.txt
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        if: github.ref_type == 'tag'
+        with:
+          subject-checksums: dist/checksums.txt
+      - name: Publish, as a draft until all files are uploaded
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          scripts/release-notes.sh > "$RUNNER_TEMP/notes.md"
+          gh release create "$GITHUB_REF_NAME" --draft --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md" dist/*
+          gh release edit "$GITHUB_REF_NAME" --draft=false --latest

@@ -1,10 +1,16 @@
 [package]
 name = "agent-recall"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2024"
 rust-version = "1.89"
-description = "Fast local memory for AI agents"
+description = "Local memory for AI agents: what was chosen, under which conditions, and how it went"
 license = "MIT"
+repository = "https://github.com/tamld/agent-recall"
+readme = "README.md"
+keywords = ["agent", "memory", "mcp", "decisions", "cli"]
+categories = ["command-line-utilities", "development-tools"]
+# The name is taken on crates.io by another project. Releases are on GitHub.
+publish = false
 
 [[bin]]
 name = "recall"

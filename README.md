@@ -1,8 +1,14 @@
 # agent-recall
 
-Memory for AI agents: what was chosen, under which conditions, and how it went.
+[![ci](https://github.com/tamld/agent-recall/actions/workflows/ci.yml/badge.svg)](https://github.com/tamld/agent-recall/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/tamld/agent-recall)](https://github.com/tamld/agent-recall/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-A note says "we run no web application firewall, the server lacks memory". A month later the server has more memory, and the next agent still repeats the note. `recall` keeps the condition with the choice, tells the next agent to measure it first, asks what became of the old choice when a new one is made, and shows what went wrong last time.
+**Memory for AI agents: what was chosen, under which conditions, and how it went.**
+
+An agent notes "we run no web application firewall, the server lacks memory". A month later the server has more memory, and the next agent still repeats the note. `recall` keeps the condition with the choice, tells the next agent to measure it first, asks what became of the old choice when a new one is made, and shows what went wrong last time.
+
+One native program for macOS, Linux and Windows. No model, no network, no account, nothing in the background. Claude Code, codex, opencode and every other agent that can run a command or an MCP server share the same memory.
 
 ```
  before a choice        recall ask      -> earlier choices, their conditions, REPLACED / OVERDUE / FAILED
@@ -12,27 +18,35 @@ A note says "we run no web application firewall, the server lacks memory". A mon
  weeks later            recall used     -> worked, failed: the next agent sees it
 ```
 
-It is a command line tool, not a service that watches. One small program, `recall`: command line, MCP server, skill, and a hook that puts fitting decisions in front of a request. No model, no network, nothing in the background.
-
 ## Install
 
-Ready-made files for macOS (Apple silicon), Linux and Windows are in the releases:
+macOS and Linux:
 
 ```sh
-gh release download -R tamld/agent-recall -p '*aarch64-apple-darwin*'   # or x86_64-unknown-linux-musl, x86_64-pc-windows-msvc
-shasum -a 256 -c *.sha256 && tar -xzf recall-*.tar.gz && mv recall-*/recall ~/.local/bin/
+curl -fsSL https://raw.githubusercontent.com/tamld/agent-recall/main/scripts/install.sh | sh
 ```
+
+Windows (PowerShell):
+
+```powershell
+irm https://raw.githubusercontent.com/tamld/agent-recall/main/scripts/install.ps1 | iex
+```
+
+Both compare the SHA-256 checksum and install nothing when it is wrong. By hand: take a file from the [releases](https://github.com/tamld/agent-recall/releases) and check it with `checksums.txt`. With `gh attestation verify <file> -R tamld/agent-recall` you see that it was built from this source. The programs carry no Apple or Microsoft certificate, so a file downloaded with a browser may be questioned by the system.
+
+From source, with Rust 1.89 or newer: `cargo install --locked --git https://github.com/tamld/agent-recall`
+
+## Connect your agents
+
+```sh
+recall skill --install ~/.claude/skills   # or ~/.codex/skills
+recall mcp --config claude                # prints the setup for a client: claude, codex, opencode
+recall hook --config claude               # optional: fitting decisions arrive without being asked for
+```
+
+`--config` only prints; you decide what goes into your settings. Also copy the reminder that `recall mcp --config` prints into your `AGENTS.md` or `CLAUDE.md`: without it most agents do not ask.
 
 The hook was tried inside Claude Code. It also prints a setup for codex, which runs a new hook only after you have trusted it there; that has not been tried yet.
-
-Or build it, with Rust 1.89 or newer:
-
-```sh
-./scripts/install.sh            # builds and copies `recall` to ~/.local/bin
-recall skill --install ~/.claude/skills
-recall mcp --config claude      # prints the setup line for a client: claude, codex, opencode
-recall hook --config claude     # optional: decisions arrive without being asked for
-```
 
 ## Use
 
@@ -86,9 +100,11 @@ The program is 8 MB and one command uses about 7 MB of memory. How to repeat it:
 - It compares words when it looks for an older choice on the same subject. On 20 pairs that were not used to write the rule it found 8 of 10 and asked once without need ([evals](evals/)).
 - Some models do not ask even when told to, and their size does not tell which. The hook helps there. For the others put the lines that `recall mcp --config <client>` prints into the instruction file of the agent.
 - Search matches words, not meaning. In our 42 English questions the right note was in the top five 81% of the time. Vietnamese questions about English notes: 4 of 10.
-- Records are stored as plain text, and there is no check for secrets yet. See [docs/security.md](docs/security.md).
+- Records are stored as plain text, and there is no check for secrets yet. Anyone who can read your files can read them, and so can every agent that asks. See [SECURITY.md](SECURITY.md).
 - One machine. There is no sync.
 
 ## More
 
-[Evidence](evals/) · [Philosophy](docs/philosophy.md) · [Architecture](docs/architecture.md) · [Feature map](docs/feature-map.md) · [Roadmap](docs/roadmap.md) · [Research](docs/research.md) · [Security](docs/security.md) · [Specs](openspec/)
+[Evidence](evals/) · [Philosophy](docs/philosophy.md) · [Architecture](docs/architecture.md) · [Feature map](docs/feature-map.md) · [Roadmap](docs/roadmap.md) · [Research](docs/research.md) · [Security](docs/security.md) · [Specs](openspec/) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
+
+MIT license.

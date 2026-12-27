@@ -2,12 +2,12 @@ name: ci
 on:
   push:
     branches: [main]
-    tags: ["v*"]
   pull_request:
+  workflow_call: # by release.yml
 permissions:
   contents: read
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 jobs:
   test:
@@ -30,22 +30,3 @@ jobs:
           target/release/examples/load seed "$RUNNER_TEMP/r" 50000
           target/release/examples/load run "$RUNNER_TEMP/r" 8 5 10 20 kill | tee load.txt
           grep -q "own_write_not_found_at_once=0 .* missing=0 not_searchable=0 behind=0" load.txt
-  # GitHub sometimes has no macOS machine for a long time. The other files do not wait for it.
-  # Then run scripts/package.sh on a Mac and upload the result to the release.
-  release:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: test
-    permissions:
-      contents: write
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { os: ubuntu-latest, target: x86_64-unknown-linux-musl }
-          - { os: windows-latest, target: x86_64-pc-windows-msvc }
-          - { os: macos-latest, target: aarch64-apple-darwin }
-    uses: ./.github/workflows/pack.yml
-    with:
-      tag: ${{ github.ref_name }}
-      os: ${{ matrix.os }}
-      target: ${{ matrix.target }}

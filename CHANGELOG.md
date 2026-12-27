@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.1 - 2026-12-28
+First public release. The program itself is the one of 0.2.0.
+
+- Files for macOS (one for Apple silicon and Intel), Linux and Windows (x86-64 and ARM64 each). Nothing has to be installed first.
+- `checksums.txt` for all files, signed; build attestation and list of parts (SBOM).
+- Installers for a shell and for PowerShell that refuse a wrong checksum.
+
 ## 0.2.0 - 2026-12-27
 The memory loop: record, reuse, change.
 

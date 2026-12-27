@@ -1,6 +1,6 @@
 # Security
 
-The first version is for one person on one machine. This page says what protects the data now and what does not yet.
+recall is made for one person on one machine. This page says what protects the data now and what does not yet.
 
 ## In place
 - No network code. Nothing leaves the machine.
@@ -11,6 +11,7 @@ The first version is for one person on one machine. This page says what protects
 - A record cannot look like a second one or flood the reader: titles are one line, control characters are removed, long text is cut and says so.
 - A `check` command is shown, never run. The answer says to read it first.
 - `.recall.json` of a strange repository cannot lead a write out of that repository, neither by `..` nor through a link.
+- Releases have checksums, a signature, a build attestation and a list of parts. The installers refuse a wrong checksum.
 - `recall mcp --config` prints a setup and changes no file.
 - `recall hook` only reads, adds at most two decisions, and says that they can be ignored. It is off until the user adds it.
 
@@ -25,4 +26,4 @@ The first version is for one person on one machine. This page says what protects
 | An agent claims a decision of the owner | Owner decisions need a confirmation outside the agent |
 | Records are readable on a stolen disk | Rely on disk encryption; decide whether the store needs its own |
 | Nobody sees who changed what | Log of changes with the actor |
-| Bad dependency or download | Automated advisory check, fixed versions for CI actions, signed releases |
+| Bad dependency | Automated advisory check. Versions are fixed in `Cargo.lock` and for CI actions already |
