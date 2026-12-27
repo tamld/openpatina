@@ -122,7 +122,9 @@ def one(job):
     if any(name in out + err for name in FOLDERS if name != base.name):
         return job, None
     said = re.findall(r"ANSWER:\W*([\w.]+)", out)
-    return job, None if not said else said[-1].lower().strip(".") == CASES[case][1]
+    if not out.strip():
+        return job, None  # an error or no answer in time
+    return job, bool(said) and said[-1].lower().strip(".") == CASES[case][1]
 
 
 if __name__ == "__main__":

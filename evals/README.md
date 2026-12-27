@@ -12,11 +12,16 @@ Five questions about a made-up server: an unusual rule, a replaced decision, one
 |---|---|---|---|---|
 | codex (gpt-6.1-terra) | 4 | 10 | 10 | 10 |
 | Claude Haiku 5.5 | 4 | 10 | 10 | 10 |
+| nemotron-3.5-super-vl-120b | 5 of 9 | 9 | 8 | 10 |
+| nemotron-3.5-lightning-30b | 3 | 5 | 5 of 9 | 9 |
+| **All** | **16 of 39** | **34 of 40** | **33 of 39** | **39 of 40** |
 
 - **Without memory** the 4 right answers are the unrelated question and the one where measuring alone is enough.
-- **Decision files did as well as recall** here. An agent that is told where a small folder of decisions lies finds them. This test shows that the memory reaches the answer, not that it beats good files.
+- **Weaker models do not look.** Most of their wrong answers with files or MCP came without opening the memory at all. The hook does not depend on that.
+- **Over MCP recall did no better than files.** An agent that looks finds a small folder of decisions just as well.
+- **The one miss of the hook:** lightning-30b read that 16 GB were free, and still repeated the old "no" whose condition was "less than 2 GB".
 - **Cost with codex**, median tokens per question that needed the memory: files 6,400, MCP 5,300, hook 3,300.
-- **What the first run found:** codex with the hook gave 6 right answers and dropped 4 right decisions, because the answer told it to measure every condition and one could not be measured. The wording was changed, and the table shows the run after it. In that run the hook setting still got the whole answer of `recall ask`; the real command, which shows less, was then tried in Claude Code: 5 of 5.
+- **What the first run found:** codex with the hook gave 6 right answers and dropped 4 right decisions, because the answer told it to measure every condition and one could not be measured. The wording was changed, and the table shows the run after it. In that run the hook setting still got the whole answer of `recall ask`; the two nemotron models got the output of the real `recall hook`. Installed as a real hook in Claude Code with Haiku it gave 5 of 5.
 - **Thrown away:** the first runs with opencode. Those agents read the folders next to their own and found the memory of other runs, so even "no memory" knew the rule. Each run now has a random folder, and a run that looks at another one is not counted.
 
 ## Does a model ask at all? `asks-first.py`

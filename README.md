@@ -59,8 +59,11 @@ The claim: **an agent reaches the right outcome more often with recall than with
 |---|---|---|---|---|
 | codex (gpt-6.1-terra) | 4 | 10 | 10 | 10 |
 | Claude Haiku 5.5 | 4 | 10 | 10 | 10 |
+| nemotron-3.5-super-vl-120b | 5 of 9 | 9 | 8 | 10 |
+| nemotron-3.5-lightning-30b | 3 | 5 | 5 of 9 | 9 |
+| **All** | **16 of 39** | **34 of 40** | **33 of 39** | **39 of 40** |
 
-What this does not show: in this small project a folder of decision files, with a line that points to it, did as well. The gains over files that we have seen are fewer tokens, one memory for all projects, and that nothing has to be opened. All cases are made up. Details and failures: [evals](evals/).
+The hook makes the difference: weaker models do not open a memory that they are only told about. Over MCP, recall did no better than a folder of decision files with a line that points to it. All cases are made up and few. Details and failures: [evals](evals/).
 
 ## Measured
 

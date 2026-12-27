@@ -7,7 +7,7 @@ CLI, MCP server, skill, import, decisions with context, load and accuracy progra
 
 ## 0.2 The memory loop (this version)
 Record, reuse, change: results, reasons for a replacement, overdue conditions, similar decisions, project from the folder.
-- **Gate for the code:** agents that know nothing of each other pass the five steps of [`evals/waf-story.py`](../evals/). See the results there.
+- **Gate for the code (passed by codex, Claude Code and kimi):** agents that know nothing of each other pass the five steps of [`evals/waf-story.py`](../evals/). See the results there.
 - **Gate for the idea, still open:** ten reported uses from real work, at least one that changed a plan and one `failed` that a later agent met. 100 questions in the accuracy set, taken from real sessions and not written by the author.
 
 ## 0.3 Search by meaning (`openspec/changes/add-meaning-search`)
