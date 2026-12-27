@@ -19,6 +19,7 @@ pub mod project;
 pub mod read_only;
 pub mod record;
 pub mod rivals;
+pub mod shell;
 pub mod store;
 pub mod tail;
 pub mod trace;

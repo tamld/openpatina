@@ -53,6 +53,33 @@ fn a_moved_repository_is_followed() {
 }
 
 #[test]
+fn a_second_clone_is_no_conflict() {
+    let t = Temp::new();
+    let mut e = t.engine();
+    let (one, two) = (t.0.join("one"), t.0.join("two"));
+    let d = decide::record(&mut e, &decision("Queue in SQLite"), Some(&one)).unwrap();
+    std::fs::create_dir_all(&two).unwrap();
+    std::fs::copy(&d.source, two.join(format!("{}.md", d.id))).unwrap();
+    let r = import(&mut e, &two, "p").unwrap();
+    assert_eq!((r.changed, r.unchanged, r.kept.len()), (0, 1, 0));
+}
+
+#[test]
+fn two_files_with_one_id_in_one_folder_are_named() {
+    let t = Temp::new();
+    let mut e = t.engine();
+    for (folder, choice) in [("a", "first"), ("b", "second")] {
+        std::fs::create_dir_all(t.0.join("notes").join(folder)).unwrap();
+        let text = format!("---\ntitle: Queue\nchoice: {choice}\napplies_when: [x]\nstatus: active\n---\n");
+        std::fs::write(t.0.join("notes").join(folder).join("D-20260101-queue.md"), text).unwrap();
+    }
+    for _ in 0..2 {
+        assert_eq!(import(&mut e, &t.0.join("notes"), "p").unwrap().kept.len(), 1);
+        assert_eq!(choice(&e, "D-20260101-queue"), "choice: first");
+    }
+}
+
+#[test]
 fn import_leaves_facts_alone_that_only_mention_a_file() {
     let t = Temp::new();
     let mut e = t.engine();
@@ -81,7 +108,7 @@ fn a_fact_never_replaces_a_decision_or_another_fact_by_accident() {
 
 #[test]
 fn a_header_written_by_hand_is_retired_too() {
-    for status in ["status: 'active'", "status:   active  # for now", ""] {
+    for status in ["status: 'active'", "status:   active  # for now", "\"status\" : active", ""] {
         let t = Temp::new();
         let mut e = t.engine();
         let folder = t.0.join("d");
@@ -160,6 +187,12 @@ fn a_fresh_clone_is_told_about_its_decision_files() {
     let data = h.0.join("data");
     let before = text(&run_in(&repo, &data, &["guide"], ""));
     assert!(before.contains("1 decision file") && before.contains("recall import adr --project shop"), "{before}");
+    std::fs::create_dir(repo.join("adr/D-20260102-folder.md")).unwrap();
+    std::fs::write(repo.join(".recall.json"), r#"{"project": "my $(shop)", "decisions": "adr"}"#).unwrap();
+    let odd = text(&run_in(&repo, &data, &["guide"], ""));
+    let safe = if cfg!(windows) { "--project <name>" } else { "--project 'my $(shop)'" };
+    assert!(odd.contains("1 decision file is") && odd.contains(safe), "{odd}");
+    std::fs::write(repo.join(".recall.json"), r#"{"project": "shop", "decisions": "adr"}"#).unwrap();
     assert!(run_in(&repo, &data, &["import", "adr", "--project", "shop"], "").status.success());
     assert!(!text(&run_in(&repo, &data, &["guide"], "")).contains("recall import"));
 }

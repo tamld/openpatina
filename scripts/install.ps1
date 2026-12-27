@@ -34,7 +34,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "the program does not run on this system; nothing installed" }
     New-Item -ItemType Directory $to -Force | Out-Null
     # First all of the new file in the right folder, then only renames.
-    Copy-Item "$dir\recall.exe" "$to\recall.new.exe" -Force
+    $new = "recall.new-$([guid]::NewGuid().ToString("N")).exe"
+    Copy-Item "$dir\recall.exe" "$to\$new"
     # Windows does not replace a running program, but it lets it be renamed.
     if (Test-Path "$to\recall.exe") {
         # An old copy that is still running cannot be deleted, so its name may be taken.
@@ -42,8 +43,9 @@ try {
         $old = if (Test-Path "$to\recall.old.exe") { "recall.old-$([guid]::NewGuid().ToString("N")).exe" } else { "recall.old.exe" }
         Rename-Item "$to\recall.exe" $old
     }
-    try { Rename-Item "$to\recall.new.exe" "recall.exe" }
+    try { Rename-Item "$to\$new" "recall.exe" }
     catch {
+        Remove-Item "$to\$new" -ErrorAction SilentlyContinue
         if ($old) { Rename-Item "$to\$old" "recall.exe" }
         throw
     }

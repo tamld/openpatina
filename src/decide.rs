@@ -109,7 +109,7 @@ fn retire(text: &str, state: &str) -> String {
     let (mut out, mut done) = (String::new(), false);
     for (n, line) in text.split_inclusive('\n').enumerate() {
         let end = fenced && n > 0 && line.starts_with("---");
-        if !done && (end || line.starts_with("status:")) {
+        if !done && (end || is_status(line)) {
             out.push_str(state);
             done = true;
             if !end {
@@ -122,6 +122,11 @@ fn retire(text: &str, state: &str) -> String {
         out = format!("{}\n{state}", out.trim_end());
     }
     out
+}
+
+/// YAML allows quotes around a key and spaces after it.
+fn is_status(line: &str) -> bool {
+    line.split_once(':').is_some_and(|(key, _)| key.trim_end().trim_matches(['"', '\'']) == "status")
 }
 
 /// A reader sees the old file or the new one, never half of it.

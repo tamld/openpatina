@@ -31,19 +31,24 @@ pub fn import(engine: &mut Engine, root: &Path, project: &str) -> Result<Report>
     let names: HashMap<String, String> =
         files.iter().filter_map(|f| Some((f.file_stem()?.to_str()?.to_owned(), id(root, f, project)))).collect();
     let mut report = Report::default();
-    let (mut changed, mut results) = (Vec::new(), Vec::new());
-    let mut seen = HashSet::new();
+    let (mut changed, mut results, mut seen) = (Vec::new(), Vec::new(), HashSet::new());
     for file in &files {
         let id = id(root, file, project);
         let text = String::from_utf8_lossy(&std::fs::read(file)?).into_owned();
         let (record, good) = note(&id, project, file, &text, &names);
-        if !good {
-            report.bad_header.push(id.clone());
-        }
-        seen.insert(id.clone());
+        report.bad_header.extend((!good).then(|| id.clone()));
         let old = engine.store.by_id(&id)?;
-        if old.as_ref().is_some_and(|old| elsewhere(old, root)) {
-            // Ids of decisions are the same everywhere, so a strange folder could replace what is stored.
+        // Ids of decisions are the same everywhere, so a strange folder could replace what is stored.
+        if let Some(old) = old.as_ref().filter(|old| elsewhere(old, file)) {
+            // The same text is no conflict: a second clone of the same repository.
+            match same(old, &Record { source: old.source.clone(), project: old.project.clone(), ..record }) {
+                true => report.unchanged += 1,
+                false => report.kept.push(id),
+            }
+            continue;
+        }
+        // Two new files with one id: the first one counts.
+        if !seen.insert(id.clone()) {
             report.kept.push(id);
             continue;
         }
@@ -70,10 +75,12 @@ pub fn import(engine: &mut Engine, root: &Path, project: &str) -> Result<Report>
     Ok(report)
 }
 
-/// Does this record belong to something else than the folder: another file that still exists, or no file at all?
-fn elsewhere(old: &Record, root: &Path) -> bool {
+/// Does this record belong to something else: another file that still exists, or no file at all?
+fn elsewhere(old: &Record, file: &Path) -> bool {
     let source = Path::new(&old.source);
-    old.source.is_empty() || (!source.starts_with(root) && source.is_file())
+    // The same file can be reached by different paths, for example through a link.
+    old.source.is_empty()
+        || (source != file && source.is_file() && source.canonicalize().ok() != file.canonicalize().ok())
 }
 
 /// Was the record made from this file, under whatever project name?

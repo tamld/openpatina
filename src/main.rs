@@ -100,8 +100,10 @@ fn run(cli: Cli) -> Result<()> {
             say(format!("noted{also}"), json!({"id": id, "effect": effect, "file": file}));
         }
         Command::Add { jsonl: true, .. } => {
+            let text = stdin()?;
+            let _lock = e.exclusive()?;
             let mut records = Vec::new();
-            for (n, line) in stdin()?.lines().enumerate().filter(|(_, l)| !l.trim().is_empty()) {
+            for (n, line) in text.lines().enumerate().filter(|(_, l)| !l.trim().is_empty()) {
                 let mut r: Record =
                     serde_json::from_str(line).map_err(|e| format!("line {}: {e}; nothing stored", n + 1))?;
                 let named = !r.id.is_empty();
