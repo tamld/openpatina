@@ -4,19 +4,44 @@
 [![Release](https://img.shields.io/github/v/release/tamld/agent-recall)](https://github.com/tamld/agent-recall/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-**Memory for AI agents: what was chosen, under which conditions, and how it went.**
+**Your agents record why something was decided and when it stops being true. The next agent checks that before it repeats the decision.**
 
-An agent notes "we run no web application firewall, the server lacks memory". A month later the server has more memory, and the next agent still repeats the note. `recall` keeps the condition with the choice, tells the next agent to measure it first, asks what became of the old choice when a new one is made, and shows what went wrong last time.
+Most memory tools hand an agent what was said earlier. That goes wrong when the world has changed since: the note still sounds right. `recall` stores a decision together with the conditions it depends on, its trade-off, and how it turned out.
 
-One native program for macOS, Linux and Windows. No model, no network, no account, nothing in the background. Claude Code, codex, opencode and every other agent that can run a command or an MCP server share the same memory.
+## Example
+
+An agent decides to keep the job queue in SQLite, because the app runs on one server. Later another agent, in another tool, is asked to work on the queue (output shortened):
 
 ```
- before a choice        recall ask      -> earlier choices, their conditions, REPLACED / OVERDUE / FAILED
- the agent measures     (its own work)     recall shows the check, it never runs it
- after it acted         recall used     -> followed, changed_plan, not_applicable
- a new choice           recall decide   -> refused without context, or when an old choice is still open
- weeks later            recall used     -> worked, failed: the next agent sees it
+$ recall ask job queue
+[D-20261227-keep-the-job-queue-in-sqlite] Keep the job queue in SQLite (active)
+  trade_off: Only programs on the same server can write to the queue.
+  applies_when:
+  - when: The app runs on one server
+    check: cat deploy/hosts
 ```
+
+The agent looks at `deploy/hosts` and finds two servers. The old decision no longer holds. It tries to store a new one:
+
+```
+$ recall decide redis.json
+recall: nothing stored: an active decision may be about the same thing
+  [D-20261227-keep-the-job-queue-in-sqlite] Keep the job queue in SQLite
+Read it, then send yours again with one of these:
+  "supersedes_reason": "expired"     it was right, its conditions ended
+  "supersedes_reason": "was_wrong"   it was never right
+  "coexists_with": [...]             both hold, each under its own conditions
+```
+
+`recall` finds such an older decision by comparing words: 8 of 10 in our test, with one false alarm in 10. When a decision goes wrong, `recall used <id> failed "why"` puts that in front of the next agent.
+
+Does this change what agents do? In a test with four models, 16 of 39 answers were right without a memory and 39 of 40 with the `recall` hook. A plain folder of decision files got 34 of 40. [Details and limits](#does-it-help)
+
+## How it works
+
+- **One program, no service.** Each command opens a database file in your user folder, answers in milliseconds ([measured](#measured)), and ends. Agents on the same machine share the memory because they open the same file.
+- **No model, no network, no account.** `recall` compares words and checks that the fields are filled in. It does not judge whether a decision is good, and it never runs a `check`: the agent does.
+- **For every agent that can run a command.** There is also an MCP server, a skill, and a hook. Tried with Claude Code, codex and opencode; each needs a one-time setup, see below.
 
 ## Install
 
@@ -41,7 +66,7 @@ From source, with Rust 1.89 or newer: `cargo install --locked --git https://gith
 ```sh
 recall skill --install ~/.claude/skills   # or ~/.codex/skills
 recall mcp --config claude                # prints the setup for a client: claude, codex, opencode
-recall hook --config claude               # optional: fitting decisions arrive without being asked for
+recall hook --config claude               # optional: adds a matching decision to your request, at most two
 ```
 
 `--config` only prints; you decide what goes into your settings. Also copy the reminder that `recall mcp --config` prints into your `AGENTS.md` or `CLAUDE.md`: without it most agents do not ask.
