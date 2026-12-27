@@ -1,3 +1,4 @@
+# The only required check of the repository is "CI Gate". What runs when, and why: docs/ci.md
 name: ci
 on:
   push:
@@ -7,26 +8,86 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
+  scope:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.scope.outputs.code }}
+      package: ${{ steps.scope.outputs.package }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 2 # a pull request is checked as a merge commit; its first parent is the base
+      - id: scope
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            git diff --name-only HEAD^1 HEAD > "$RUNNER_TEMP/changed.txt"
+            cat "$RUNNER_TEMP/changed.txt"
+            scripts/scope.sh < "$RUNNER_TEMP/changed.txt" | tee -a "$GITHUB_OUTPUT"
+          else
+            printf 'code=true\npackage=false\n' | tee -a "$GITHUB_OUTPUT"
+          fi
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # secrets are searched in the whole history
+      - run: scripts/tool.sh actionlint gitleaks cargo-deny
+      - run: scripts/check.sh
   test:
+    needs: scope
+    if: needs.scope.outputs.code == 'true'
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - run: rustup toolchain install stable --profile minimal -c clippy -c rustfmt && rustup default stable
       - run: cargo fmt --check
       - run: cargo clippy --all-targets --locked -- -D warnings
       - run: cargo test --locked
-      - name: Short load test
-        shell: bash
+      - name: The oldest Rust that Cargo.toml promises
+        if: runner.os == 'Linux'
         run: |
-          cargo build --release --locked --example load
-          target/release/examples/load seed "$RUNNER_TEMP/r" 50000
-          target/release/examples/load run "$RUNNER_TEMP/r" 8 5 10 20 kill | tee load.txt
-          grep -q "own_write_not_found_at_once=0 .* missing=0 not_searchable=0 behind=0" load.txt
+          oldest="$(sed -n 's/^rust-version = "\(.*\)"/\1/p' Cargo.toml)"
+          rustup toolchain install "$oldest" --profile minimal
+          cargo "+$oldest" check --locked
+      - name: The tool reads its own decisions
+        run: scripts/dogfood.sh
+      - name: Short load test
+        run: scripts/load.sh 50000 8 5
+  package:
+    needs: scope
+    if: needs.scope.outputs.package == 'true'
+    uses: ./.github/workflows/build.yml
+  gate:
+    name: CI Gate
+    needs: [scope, check, test, package]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Everything passed, or was not needed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          echo "$NEEDS" | jq -e '
+            .scope.result == "success" and .check.result == "success"
+            and (.test.result == "success" or (.test.result == "skipped" and .scope.outputs.code == "false"))
+            and (.package.result == "success" or (.package.result == "skipped" and .scope.outputs.package == "false"))'

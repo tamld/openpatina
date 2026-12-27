@@ -152,8 +152,7 @@ fn run(dir: &Path, sessions: u64, seconds: u64, write_pct: u64, pause: u64, kill
             (lines, killer.map(|k| k.join().unwrap_or(false)))
         }));
     }
-    let mut lines = Vec::new();
-    let mut killed = 0;
+    let (mut lines, mut killed) = (Vec::new(), 0);
     for r in readers {
         let (l, k) = r.join().map_err(|_| "reader failed")?;
         lines.extend(l);
@@ -170,22 +169,14 @@ fn run(dir: &Path, sessions: u64, seconds: u64, write_pct: u64, pause: u64, kill
                 (p.next() == Some(kind)).then(|| p.next()?.parse().ok()).flatten()
             })
             .collect();
-        if v.is_empty() {
-            continue;
-        }
         v.sort_unstable();
-        let at = |p: usize| v[(v.len() * p / 100).min(v.len() - 1)] as f64 / 1000.0;
-        println!(
-            "{kind:<7} n={:<7} per_s={:<7} p50={:<8.2} p95={:<8.2} p99={:<8.2} max={:.2} ms",
-            v.len(),
-            v.len() as u64 / seconds,
-            at(50),
-            at(95),
-            at(99),
-            at(100)
-        );
+        let at = |p: usize| {
+            format!("{:<8.2}", v.get((v.len() * p / 100).min(v.len().max(1) - 1)).map_or(0.0, |us| *us as f64 / 1000.0))
+        };
+        let (n, per_s, p50, p95, p99, max) = (v.len(), v.len() as u64 / seconds, at(50), at(95), at(99), at(100));
+        println!("{kind:<7} n={n:<7} per_s={per_s:<7} p50={p50} p95={p95} p99={p99} max={} ms", max.trim_end());
     }
-    let count = |k: &str| lines.iter().filter(|l| l.starts_with(k)).count();
+    let lost = lines.iter().filter(|l| l.starts_with("lost ")).count();
     let e = Engine::open(dir)?;
     let t = Instant::now();
     let behind = e.refresh(Duration::from_secs(60))?;
@@ -202,8 +193,7 @@ fn run(dir: &Path, sessions: u64, seconds: u64, write_pct: u64, pause: u64, kill
         }
     }
     println!(
-        "own_write_not_found_at_once={} | after: confirmed={n} missing={missing} not_searchable={unfound} behind={behind} check_s={:.1}",
-        count("lost "),
+        "own_write_not_found_at_once={lost} | after: confirmed={n} missing={missing} not_searchable={unfound} behind={behind} check_s={:.1}",
         t.elapsed().as_secs_f64()
     );
     Ok(())

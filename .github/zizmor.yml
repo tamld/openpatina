@@ -1,0 +1,4 @@
+rules:
+  self-repository:
+    # We only call whole workflows with `./`, which always run at the same commit. actionlint 1.7.12 rejects `$/`.
+    disable: true
