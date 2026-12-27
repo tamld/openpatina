@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use agent_recall::Result;
+use openpatina::Result;
 use serde_json::json;
 
 use crate::cli::{Client, HookClient};
@@ -10,7 +10,7 @@ use crate::cli::{Client, HookClient};
 pub fn skill(install: Option<&Path>) -> Result<String> {
     let text = include_str!("../assets/skill/SKILL.md");
     let Some(folder) = install else { return Ok(text.into()) };
-    let folder = folder.join("agent-recall");
+    let folder = folder.join("openpatina");
     std::fs::create_dir_all(&folder)?;
     std::fs::write(folder.join("SKILL.md"), text)?;
     Ok(format!("installed {}", folder.join("SKILL.md").display()))
@@ -19,12 +19,12 @@ pub fn skill(install: Option<&Path>) -> Result<String> {
 pub fn config(client: Client) -> Result<String> {
     let exe = std::env::current_exe()?.display().to_string();
     let server = match client {
-        Client::Claude => format!("claude mcp add --scope user agent-recall -- {exe:?} mcp"),
+        Client::Claude => format!("claude mcp add --scope user openpatina -- {exe:?} mcp"),
         Client::Codex => {
-            format!("# ~/.codex/config.toml\n[mcp_servers.agent-recall]\ncommand = {exe:?}\nargs = [\"mcp\"]")
+            format!("# ~/.codex/config.toml\n[mcp_servers.openpatina]\ncommand = {exe:?}\nargs = [\"mcp\"]")
         }
         Client::Opencode => {
-            let entry = json!({"mcp": {"servers": {"agent-recall": {"type": "local", "command": [exe, "mcp"]}}}});
+            let entry = json!({"mcp": {"servers": {"openpatina": {"type": "local", "command": [exe, "mcp"]}}}});
             format!("# ~/.config/opencode/opencode.json\n{}", serde_json::to_string_pretty(&entry)?)
         }
     };

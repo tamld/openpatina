@@ -1,4 +1,4 @@
-//! agent-recall: fast local memory for AI agents. No model and no network is needed to search.
+//! OpenPatina: decision memory for AI coding agents. No model and no network is needed to search.
 
 pub mod answer;
 pub mod brief;

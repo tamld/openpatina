@@ -2,13 +2,13 @@
 
 mod common;
 
-use agent_recall::decide;
-use agent_recall::decision::Decision;
-use agent_recall::engine::Engine;
-use agent_recall::import::import;
-use agent_recall::record::{Record, Scope};
-use agent_recall::uses;
 use common::{Temp, decision};
+use openpatina::decide;
+use openpatina::decision::Decision;
+use openpatina::engine::Engine;
+use openpatina::import::import;
+use openpatina::record::{Record, Scope};
+use openpatina::uses;
 
 const QUEUE: &str = "Use SQLite for the queue";
 

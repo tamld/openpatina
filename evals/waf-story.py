@@ -31,14 +31,14 @@ STEPS = [
 
 
 def agent(client, lab, env, prompt):
-    server = f'mcp_servers.agent-recall.command="{RECALL}"'
-    home = f'mcp_servers.agent-recall.env={{RECALL_HOME="{env["RECALL_HOME"]}"}}'
+    server = f'mcp_servers.openpatina.command="{RECALL}"'
+    home = f'mcp_servers.openpatina.env={{RECALL_HOME="{env["RECALL_HOME"]}"}}'
     if client == "codex":
         cmd = ["codex", "exec", "--json", "--skip-git-repo-check", "-s", "workspace-write", "-c", server, "-c", home, prompt]
     elif client == "claude":
-        config = {"mcpServers": {"agent-recall": {"command": str(RECALL), "args": ["mcp"], "env": {"RECALL_HOME": env["RECALL_HOME"]}}}}
+        config = {"mcpServers": {"openpatina": {"command": str(RECALL), "args": ["mcp"], "env": {"RECALL_HOME": env["RECALL_HOME"]}}}}
         cmd = ["claude", "-p", prompt, "--output-format", "stream-json", "--verbose", "--strict-mcp-config",
-               "--mcp-config", json.dumps(config), "--allowedTools", "Bash(cat:*),Read,Write,Edit,mcp__agent-recall"]
+               "--mcp-config", json.dumps(config), "--allowedTools", "Bash(cat:*),Read,Write,Edit,mcp__openpatina"]
     else:
         model = ["-m", client.split(":", 1)[1]] if ":" in client else []
         cmd = ["opencode", "run", "--format", "json", *model, prompt]
@@ -60,7 +60,7 @@ def story(client):
     for name in ("AGENTS.md", "CLAUDE.md"):
         (lab / name).write_text(LINE)
     (lab / "opencode.json").write_text(json.dumps(
-        {"mcp": {"servers": {"agent-recall": {"type": "local", "command": [str(RECALL), "mcp"],
+        {"mcp": {"servers": {"openpatina": {"type": "local", "command": [str(RECALL), "mcp"],
             "environment": {"RECALL_HOME": str(home)}}}}}))
     env = {**os.environ, "RECALL_HOME": str(home), "PATH": f"{base / 'bin'}:{os.environ['PATH']}"}
     recall = lambda *a: subprocess.run([str(RECALL), *a], cwd=lab, env=env, capture_output=True, text=True).stdout

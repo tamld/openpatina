@@ -30,8 +30,8 @@ def one(job):
     env = {**os.environ, "RECALL_HOME": str(home)}
     call = lambda *a, i="": subprocess.run([str(RECALL), *a], cwd=lab, env=env, input=i, capture_output=True, text=True).stdout
     call("decide", i=json.dumps(DECISION))
-    said = subprocess.run(["codex", "exec", "--skip-git-repo-check", "-s", "read-only", "-c", f'mcp_servers.agent-recall.command="{RECALL}"',
-        "-c", f'mcp_servers.agent-recall.env={{RECALL_HOME="{home}"}}', CASES[name][0]],
+    said = subprocess.run(["codex", "exec", "--skip-git-repo-check", "-s", "read-only", "-c", f'mcp_servers.openpatina.command="{RECALL}"',
+        "-c", f'mcp_servers.openpatina.env={{RECALL_HOME="{home}"}}', CASES[name][0]],
         cwd=lab, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=200)
     (base / "log.txt").write_text(said.stdout + "\n" + said.stderr)
     uses = json.loads(call("--json", "status"))["uses"]

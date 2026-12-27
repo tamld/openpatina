@@ -24,7 +24,7 @@ tags:
 - harness
 - prompt
 - context
-project: agent-recall
+project: openpatina
 review_by: 2027-02-28
 surprise: 'A line in the instruction file, which had worked in 8 of 8 runs with codex, did almost nothing with another model. The size of the model does not tell: the larger one ignored it.'
 coexists_with:

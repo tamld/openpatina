@@ -12,9 +12,9 @@ use std::path::Path;
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
-use agent_recall::Result;
-use agent_recall::engine::Engine;
-use agent_recall::record::{Record, Scope};
+use openpatina::Result;
+use openpatina::engine::Engine;
+use openpatina::record::{Record, Scope};
 
 const VOCABULARY: f64 = 60_000.0;
 

@@ -30,4 +30,4 @@ Words cannot show that two decisions contradict each other. A small model can be
 - **Ranking by links** (personalized PageRank from the first hits). Test on questions that need two records to answer.
 - **Several machines:** Git already carries the curated records. Raw records would need a server.
 - **Window:** read-only view of decisions and their traces, on the same library.
-- **Packages:** Homebrew, deb and rpm, and a name on crates.io.
+- **Packages:** Homebrew, deb and rpm, crates.io.

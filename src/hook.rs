@@ -16,7 +16,7 @@ use crate::words::terms;
 use crate::{Result, answer, project, view};
 
 const MOST: usize = 2;
-const BEFORE: &str = "From agent-recall, the memory of the agents on this machine, because these decisions share words with the \
+const BEFORE: &str = "From OpenPatina (`recall`), the memory of the agents on this machine, because these decisions share words with the \
     request. Ignore them if they are about something else. If you use one, report it with `decision_used` or `recall used`.\n";
 
 /// What the clients send. Everything else in it is ignored.

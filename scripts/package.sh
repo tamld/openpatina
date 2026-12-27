@@ -21,7 +21,7 @@ for target in $targets; do
     rustup target add "$target"
     cargo build --release --locked --bin recall --target "$target"
 done
-name="agent-recall_$(scripts/version.sh)_${os}_$arch"
+name="openpatina_$(scripts/version.sh)_${os}_$arch"
 rm -rf "dist/$name"* && mkdir -p "dist/$name"
 case "$os" in
     windows) cp "target/$targets/release/recall.exe" "dist/$name/" ;;

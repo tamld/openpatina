@@ -2,7 +2,7 @@
 
 ## Report a vulnerability
 
-Please do not open a public issue. Use "Report a vulnerability" on the [Security page](https://github.com/tamld/agent-recall/security) of this repository. Say which version it is, how to repeat it, and what an attacker gains. Only the latest release gets fixes.
+Please do not open a public issue. Use "Report a vulnerability" on the [Security page](https://github.com/tamld/openpatina/security) of this repository. Say which version it is, how to repeat it, and what an attacker gains. Only the latest release gets fixes.
 
 ## Know this before you use it
 
@@ -20,5 +20,5 @@ What protects the data today and what is planned: [docs/security.md](docs/securi
 Each release has `checksums.txt`, a Sigstore signature of it, a build attestation, and a list of all parts (SBOM).
 
 ```sh
-gh attestation verify agent-recall_*_linux_amd64.tar.gz -R tamld/agent-recall
+gh attestation verify openpatina_*_linux_amd64.tar.gz -R tamld/openpatina
 ```

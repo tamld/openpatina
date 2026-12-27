@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 508" width="880" height="508" role="img">
+<title>The same decision, stored in two ways</title><desc>A plain note is repeated after the world has changed, and jobs are lost. A decision with its condition is checked, found expired, and replaced.</desc>
+<rect x="0" y="0" width="880" height="508" rx="18" fill="#FBF8F3"/>
+<rect x="30" y="28" width="395" height="66" rx="12" fill="#F8E9DF"/>
+<text x="50" y="56" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="21" font-weight="700" fill="#23201C" text-anchor="start">A plain note rusts</text>
+<text x="50" y="80" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#665D53" text-anchor="start">It still sounds right</text>
+<rect x="30" y="112" width="395" height="158" rx="12" fill="#FFFFFF" stroke="#DFD6CA" stroke-width="1.5"/>
+<text x="50" y="140" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#665D53" text-anchor="start">TODAY: ONE SERVER</text>
+<text x="50" y="168" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="18" font-weight="600" fill="#23201C" text-anchor="start">Keep the job queue in SQLite.</text>
+<defs><marker id="tip-soft" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1 9 5 1 9z" fill="#665D53"/></marker></defs><path d="M227 274 V300" fill="none" stroke="#665D53" stroke-width="2" marker-end="url(#tip-soft)"/>
+<rect x="30" y="308" width="395" height="172" rx="12" fill="#FFFFFF" stroke="#B0562B" stroke-width="1.5"/>
+<text x="50" y="336" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#665D53" text-anchor="start">LATER: TWO SERVERS</text>
+<rect x="455" y="28" width="395" height="66" rx="12" fill="#DFF0EB"/>
+<text x="475" y="56" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="21" font-weight="700" fill="#23201C" text-anchor="start">A decision with its condition</text>
+<text x="475" y="80" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#665D53" text-anchor="start">It says when to stop believing it</text>
+<rect x="455" y="112" width="395" height="158" rx="12" fill="#FFFFFF" stroke="#DFD6CA" stroke-width="1.5"/>
+<text x="475" y="140" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#665D53" text-anchor="start">TODAY: ONE SERVER</text>
+<text x="475" y="168" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="18" font-weight="600" fill="#23201C" text-anchor="start">Keep the job queue in SQLite.</text>
+<defs><marker id="tip-soft" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1 9 5 1 9z" fill="#665D53"/></marker></defs><path d="M652 274 V300" fill="none" stroke="#665D53" stroke-width="2" marker-end="url(#tip-soft)"/>
+<rect x="455" y="308" width="395" height="172" rx="12" fill="#FFFFFF" stroke="#0A8068" stroke-width="1.5"/>
+<text x="475" y="336" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#665D53" text-anchor="start">LATER: TWO SERVERS</text>
+<text x="50" y="198" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="17" font-weight="400" fill="#665D53" text-anchor="start">Nothing else is written down.</text>
+<text x="475" y="198" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="400" fill="#665D53" text-anchor="start">holds while: the app runs on one server</text>
+<text x="475" y="219" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="400" fill="#665D53" text-anchor="start">check: cat deploy/hosts</text>
+<text x="475" y="240" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="400" fill="#665D53" text-anchor="start">gives up: writes from other servers</text>
+<text x="50" y="364" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="18" font-weight="400" fill="#23201C" text-anchor="start">The next agent reads the note and</text>
+<text x="50" y="389" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="18" font-weight="400" fill="#23201C" text-anchor="start">builds on SQLite again.</text>
+<text x="50" y="430" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="18" font-weight="700" fill="#23201C" text-anchor="start">Jobs from the second server are lost.</text>
+<text x="475" y="364" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="18" font-weight="400" fill="#23201C" text-anchor="start">The next agent checks, finds two</text>
+<text x="475" y="389" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="18" font-weight="400" fill="#23201C" text-anchor="start">servers, and decides again.</text>
+<text x="475" y="430" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="18" font-weight="700" fill="#23201C" text-anchor="start">The old decision is marked expired,</text>
+<text x="475" y="455" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="18" font-weight="700" fill="#23201C" text-anchor="start">with the reason.</text>
+</svg>

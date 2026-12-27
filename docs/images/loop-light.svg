@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 296" width="880" height="296" role="img">
+<title>The loop: ask, measure, act, record, report</title><desc>The agent asks before a choice, measures the conditions, acts, records a new choice, and later reports how it went. The next question shows that result.</desc>
+<rect x="0" y="0" width="880" height="296" rx="18" fill="#FBF8F3"/>
+<rect x="26" y="28" width="156" height="132" rx="12" fill="#FFFFFF" stroke="#0A8068" stroke-width="1.5"/>
+<text x="40" y="60" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="20" font-weight="700" fill="#23201C" text-anchor="start">1  Ask</text>
+<text x="40" y="88" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="15" font-weight="400" fill="#665D53" text-anchor="start">before a choice</text>
+<rect x="38" y="114" width="132" height="32" rx="7" fill="#DFF0EB"/>
+<text x="104" y="135" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="400" fill="#23201C" text-anchor="middle">recall ask</text>
+<rect x="194" y="28" width="156" height="132" rx="12" fill="#FFFFFF" stroke="#B0562B" stroke-width="1.5"/>
+<text x="208" y="60" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="20" font-weight="700" fill="#23201C" text-anchor="start">2  Measure</text>
+<text x="208" y="88" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="15" font-weight="400" fill="#665D53" text-anchor="start">does it still hold?</text>
+<rect x="206" y="114" width="132" height="32" rx="7" fill="#F8E9DF"/>
+<text x="272" y="135" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="15" font-weight="400" fill="#23201C" text-anchor="middle">the agent</text>
+<rect x="362" y="28" width="156" height="132" rx="12" fill="#FFFFFF" stroke="#0A8068" stroke-width="1.5"/>
+<text x="376" y="60" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="20" font-weight="700" fill="#23201C" text-anchor="start">3  Act</text>
+<text x="376" y="88" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="15" font-weight="400" fill="#665D53" text-anchor="start">note the effect</text>
+<rect x="374" y="114" width="132" height="32" rx="7" fill="#DFF0EB"/>
+<text x="440" y="135" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="400" fill="#23201C" text-anchor="middle">recall used</text>
+<rect x="530" y="28" width="156" height="132" rx="12" fill="#FFFFFF" stroke="#0A8068" stroke-width="1.5"/>
+<text x="544" y="60" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="20" font-weight="700" fill="#23201C" text-anchor="start">4  Decide</text>
+<text x="544" y="88" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="15" font-weight="400" fill="#665D53" text-anchor="start">a new choice</text>
+<rect x="542" y="114" width="132" height="32" rx="7" fill="#DFF0EB"/>
+<text x="608" y="135" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="400" fill="#23201C" text-anchor="middle">recall decide</text>
+<rect x="698" y="28" width="156" height="132" rx="12" fill="#FFFFFF" stroke="#0A8068" stroke-width="1.5"/>
+<text x="712" y="60" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="20" font-weight="700" fill="#23201C" text-anchor="start">5  Report</text>
+<text x="712" y="88" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="15" font-weight="400" fill="#665D53" text-anchor="start">worked or failed</text>
+<rect x="710" y="114" width="132" height="32" rx="7" fill="#DFF0EB"/>
+<text x="776" y="135" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="400" fill="#23201C" text-anchor="middle">recall used</text>
+<defs><marker id="tip-patina" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1 9 5 1 9z" fill="#0A8068"/></marker></defs><path d="M776 164 V200 Q776 214 762 214 H118 Q104 214 104 200 V168" fill="none" stroke="#0A8068" stroke-width="2" marker-end="url(#tip-patina)"/>
+<text x="440" y="248" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="19" font-weight="600" fill="#23201C" text-anchor="middle">The next agent sees the result first.</text>
+<text x="440" y="274" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="15" font-weight="400" fill="#665D53" text-anchor="middle">recall never measures by itself. Only the agent can look at the world.</text>
+</svg>

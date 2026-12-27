@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640" role="img">
+<title>OpenPatina</title><desc>Old decisions rust. Yours can grow a patina.</desc>
+<rect width="1280" height="640" fill="#171B1A"/>
+<defs><linearGradient id="age" x1="1" y1="0" x2="0" y2="1"><stop offset="0.1" stop-color="#CF7443"/><stop offset="0.75" stop-color="#2BA88C"/></linearGradient></defs><g transform="translate(90 180) scale(2.8)"><path d="M84.3 58.2 A35.3 35.3 0 1 1 58.2 15.7" fill="none" stroke="url(#age)" stroke-width="17" stroke-linecap="round"/><circle cx="79" cy="26" r="9.5" fill="#CF7443"/></g>
+<text x="430" y="300" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="116" font-weight="700" fill="#F1EDE6" text-anchor="start">OpenPatina</text>
+<text x="434" y="368" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="36" font-weight="400" fill="#F1EDE6" text-anchor="start">Old decisions rust. Yours can grow a patina.</text>
+<text x="434" y="420" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="28" font-weight="400" fill="#AEB5B0" text-anchor="start">Decision memory for AI coding agents</text>
+</svg>

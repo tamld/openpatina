@@ -3,9 +3,9 @@
 
 mod common;
 
-use agent_recall::engine::Engine;
-use agent_recall::{decide, import, uses};
 use common::{Temp, decision};
+use openpatina::engine::Engine;
+use openpatina::{decide, import, uses};
 
 /// Runs `f` in threads that start together, each with its own engine on the same data folder,
 /// which takes the same locks as separate processes.
@@ -28,7 +28,7 @@ fn together<T: Send>(t: &Temp, n: usize, f: impl Fn(usize, &mut Engine) -> T + S
 fn of_many_agents_with_the_same_decision_exactly_one_wins() {
     for _ in 0..10 {
         let t = Temp::new();
-        let mine = |i: usize| agent_recall::decision::Decision {
+        let mine = |i: usize| openpatina::decision::Decision {
             reason: format!("agent {i}"),
             ..decision("Use SQLite for the queue")
         };

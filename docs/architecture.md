@@ -69,6 +69,16 @@ target/release/examples/load run /tmp/r 32 6 10 20 kill    # kills half of the s
 target/release/examples/accuracy <data folder> questions.tsv
 ```
 
+One million records, each session its own process, 10% writes:
+
+| Load | Search, median | Search, 95% under | Lost writes |
+|---|---|---|---|
+| 32 sessions, about 1,400 operations per second | 1.6 to 3.4 ms | 6.0 ms | 0 |
+| 100 sessions, about 1,100 operations per second | 1.6 to 3.4 ms | 5.8 ms | 0 |
+| 32 sessions with no pause, all cores busy | 3.2 to 7.5 ms | 48 ms | 0 |
+| 32 sessions, 16 of them killed on the way | 1.6 to 3.2 ms | 5.7 ms | 0 |
+
+- The program is 8 MB and one command uses about 7 MB of memory.
 - Load of one million records: 5.0 s to store, 4.7 s to index. On disk: 679 MB of records, 115 MB of index.
 - 3,149 writes in four runs; each was found at once by its writer, none was missing afterwards.
 - These runs search once. `ask` from inside a project searches a second time for decisions of that project: about 2.4 ms more in the median.

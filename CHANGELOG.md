@@ -1,7 +1,10 @@
 # Changelog
 
 ## 0.2.1 - 2026-12-28
-First public release. The program itself is the one of 0.2.0.
+First public release, under a new name: agent-recall is now OpenPatina, because several other projects use the old name. The command stays `recall`.
+
+**When you come from an earlier version:** the data folder, the skill and the MCP server are now called `openpatina`. Rename the folder `agent-recall` in your data folder, or set `RECALL_HOME` to it.
+
 
 - Files for macOS (one for Apple silicon and Intel), Linux and Windows (x86-64 and ARM64 each). Nothing has to be installed first.
 - `checksums.txt` for all files, signed; build attestation and list of parts (SBOM).

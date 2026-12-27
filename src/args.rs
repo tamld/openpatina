@@ -1,7 +1,7 @@
 //! Arguments that describe a record or limit a search.
 
-use agent_recall::record::{Record, Scope};
 use clap::Args;
+use openpatina::record::{Record, Scope};
 
 #[derive(Args)]
 pub struct ScopeArgs {

@@ -1,9 +1,25 @@
-# For agents that work on this repository
+# For agents
+
+**Where you are:** the source of OpenPatina, a command line tool named `recall`. It gives agents a memory of decisions: what was chosen, while which conditions hold, and how it went.
+
+**What brought you here?**
+
+| You want to | Do this |
+|---|---|
+| Use the memory in some project | `recall guide` explains all commands and shows what is open in that project. No `recall`? Ask your user before you install it; the commands are in [README.md](README.md#try-it) |
+| Tell your user whether it fits | [README.md](README.md): "Does it help?", "Is it for you?", "Limits". Do not leave out the limits |
+| Set it up in an agent | `recall hook --config claude`, `recall mcp --config <claude, codex or opencode>`. They only print. Show your user what you would change in their settings |
+| Know why something is the way it is | `recall ask "<keywords>"` in this folder, or read [docs/decisions](docs/decisions/) |
+| Change this repository | The rules below |
+
+**Why it is worth a call:** a note that was right can be wrong today, and it will not tell you. A record of `recall` names what to check. You are the one who can check it.
+
+## Rules for changes here
 
 - Read `docs/philosophy.md` first. It decides design arguments.
-- Behaviour is specified in `openspec/specs`. Propose a change in `openspec/changes/<name>` (proposal, tasks, spec delta) before you build something new. When it is done, merge the delta into the spec and move the folder to `openspec/changes/archive`.
+- Behaviour is specified in `openspec/specs`. Before you build something new or change behaviour, propose it in `openspec/changes/<name>` (proposal, tasks, spec delta). Typos, wording and bug fixes need no proposal. When it is done, merge the delta into the spec and move the folder to `openspec/changes/archive`.
 - Release: see `CONTRIBUTING.md`. The repository is public: read every line of a diff as a stranger would.
-- Before a commit: `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`.
+- Before a commit that touches code: `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`.
 - A change to search needs new numbers from `examples/load.rs` and `examples/accuracy.rs`.
 - A change to fields or word rules needs a new `FOLDER` name in `src/index.rs`.
 - Files stay under 200 lines. English only. Conventional commit messages without tool names.

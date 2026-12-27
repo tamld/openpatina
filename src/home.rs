@@ -16,5 +16,5 @@ pub fn default_dir() -> Result<PathBuf> {
     } else {
         var("XDG_DATA_HOME").or_else(|| var("HOME").map(|h| h.join(".local").join("share")))
     };
-    Ok(base.ok_or("no home folder found; set RECALL_HOME")?.join("agent-recall"))
+    Ok(base.ok_or("no home folder found; set RECALL_HOME")?.join("openpatina"))
 }

@@ -8,7 +8,7 @@ reason: 'SQLite orders single writes but not a check that is followed by a write
 trade_off: Decisions and imports are stored one after the other, so a long import makes other writers wait.
 applies_when:
 - when: All writers run on one machine with a local disk
-  check: df ~/.local/share/agent-recall
+  check: df ~/.local/share/openpatina
 - Decisions are rare compared to searches
 rejected:
 - option: Only SQLite transactions
@@ -23,7 +23,7 @@ tags:
 - lock
 - race
 - concurrency
-project: agent-recall
+project: openpatina
 review_by: 2027-06-30
 ---
 

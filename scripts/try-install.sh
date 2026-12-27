@@ -7,8 +7,8 @@ work="$(mktemp -d)"
 server=
 trap '[ -z "$server" ] || kill "$server" 2>/dev/null || true; rm -rf "$work"' EXIT
 mkdir "$work/web"
-cp dist/agent-recall_* "$work/web/"
-file="$(cd "$work/web" && echo agent-recall_*)"
+cp dist/openpatina_* "$work/web/"
+file="$(cd "$work/web" && echo openpatina_*)"
 python="$(command -v python3 || command -v python)"
 port=8377
 "$python" -m http.server "$port" --bind 127.0.0.1 --directory "$work/web" >/dev/null 2>&1 &

@@ -20,7 +20,7 @@ tags:
 - conditions
 - answer
 - wording
-project: agent-recall
+project: openpatina
 review_by: 2027-02-28
 surprise: The careful wording itself made the memory useless.
 ---

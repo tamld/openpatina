@@ -1,16 +1,26 @@
-# agent-recall
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.svg">
+  <img src="docs/images/banner-light.svg" alt="OpenPatina. Old decisions rust. Yours can grow a patina. Decision memory for AI coding agents, written in Rust.">
+</picture>
 
-[![ci](https://github.com/tamld/agent-recall/actions/workflows/ci.yml/badge.svg)](https://github.com/tamld/agent-recall/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/tamld/agent-recall)](https://github.com/tamld/agent-recall/releases)
+[![ci](https://github.com/tamld/openpatina/actions/workflows/ci.yml/badge.svg)](https://github.com/tamld/openpatina/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/tamld/openpatina)](https://github.com/tamld/openpatina/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-**Your agents record why something was decided and when it stops being true. The next agent checks that before it repeats the decision.**
+Your coding agent finds a note: "Keep the job queue in SQLite." It was right when it was written. Is it still?
 
-Most memory tools hand an agent what was said earlier. That goes wrong when the world has changed since: the note still sounds right. `recall` stores a decision together with the conditions it depends on, its trade-off, and how it turned out.
+OpenPatina gives agents a memory that can answer. Each decision is stored with the conditions it depends on, what it gives up, and how it turned out. The next agent, in any tool on the same machine, checks the conditions before it repeats the decision. The command is `recall`.
 
-## Example
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/why-dark.svg">
+  <img src="docs/images/why-light.svg" alt="Left: a plain note says keep the job queue in SQLite. Later there are two servers, the next agent repeats the note, and jobs are lost. Right: the same decision with the condition that the app runs on one server. The next agent checks, finds two servers, decides again, and the old decision is marked expired.">
+</picture>
 
-An agent decides to keep the job queue in SQLite, because the app runs on one server. Later another agent, in another tool, is asked to work on the queue (output shortened):
+**Where do you want to go?** [Try it](#try-it) · [See if it helps](#does-it-help) · [Know its limits](#limits) · [You are an agent](AGENTS.md)
+
+## What it looks like
+
+This is real output, shortened. An agent is asked to work on the queue and looks first:
 
 ```
 $ recall ask job queue
@@ -21,7 +31,7 @@ $ recall ask job queue
     check: cat deploy/hosts
 ```
 
-The agent looks at `deploy/hosts` and finds two servers. The old decision no longer holds. It tries to store a new one:
+It reads `deploy/hosts`, finds two servers, and chooses Redis. `recall` does not let the old decision stand next to the new one unnoticed:
 
 ```
 $ recall decide redis.json
@@ -33,103 +43,93 @@ Read it, then send yours again with one of these:
   "coexists_with": [...]             both hold, each under its own conditions
 ```
 
-`recall` finds such an older decision by comparing words: 8 of 10 in our test, with one false alarm in 10. When a decision goes wrong, `recall used <id> failed "why"` puts that in front of the next agent.
+Here the agent answers `expired`, and Redis becomes the active decision. Whoever sees later how it went reports it with `recall used`. When the topic comes up again, that result stands at the top of the decision:
 
-Does this change what agents do? In a test with four models, 16 of 39 answers were right without a memory and 39 of 40 with the `recall` hook. A plain folder of decision files got 34 of 40. [Details and limits](#does-it-help)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/loop-dark.svg">
+  <img src="docs/images/loop-light.svg" alt="The loop: 1 ask before a choice, 2 the agent measures whether the conditions still hold, 3 act and note the effect, 4 decide, 5 report whether it worked or failed. The next agent sees the result first.">
+</picture>
 
-## How it works
+## Try it
 
-- **One program, no service.** Each command opens a database file in your user folder, answers in milliseconds ([measured](#measured)), and ends. Agents on the same machine share the memory because they open the same file.
-- **No model, no network, no account.** `recall` compares words and checks that the fields are filled in. It does not judge whether a decision is good, and it never runs a `check`: the agent does.
-- **For every agent that can run a command.** There is also an MCP server, a skill, and a hook. Tried with Claude Code, codex and opencode; each needs a one-time setup, see below.
-
-## Install
-
-macOS and Linux:
+**1. Install.** One program, nothing else needed.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/tamld/agent-recall/main/scripts/install.sh | sh
+# macOS and Linux
+curl -fsSL https://raw.githubusercontent.com/tamld/openpatina/main/scripts/install.sh | sh
 ```
-
-Windows (PowerShell):
 
 ```powershell
-irm https://raw.githubusercontent.com/tamld/agent-recall/main/scripts/install.ps1 | iex
+# Windows
+irm https://raw.githubusercontent.com/tamld/openpatina/main/scripts/install.ps1 | iex
 ```
 
-Both compare the SHA-256 checksum and install nothing when it is wrong. By hand: take a file from the [releases](https://github.com/tamld/agent-recall/releases) and check it with `checksums.txt`. With `gh attestation verify <file> -R tamld/agent-recall` you see that it was built from this source. The programs carry no Apple or Microsoft certificate, so a file downloaded with a browser may be questioned by the system.
-
-From source, with Rust 1.89 or newer: `cargo install --locked --git https://github.com/tamld/agent-recall`
-
-## Connect your agents
+**2. Store a first decision and find it again.** Run this inside a project.
 
 ```sh
-recall skill --install ~/.claude/skills   # or ~/.codex/skills
-recall mcp --config claude                # prints the setup for a client: claude, codex, opencode
-recall hook --config claude               # optional: adds a matching decision to your request, at most two
+recall decide --example > decision.json    # change it to a real choice of yours
+recall decide decision.json
+recall ask queue
 ```
 
-`--config` only prints; you decide what goes into your settings. Also copy the reminder that `recall mcp --config` prints into your `AGENTS.md` or `CLAUDE.md`: without it most agents do not ask.
-
-The hook was tried inside Claude Code. It also prints a setup for codex, which runs a new hook only after you have trusted it there; that has not been tried yet.
-
-## Use
+**3. Connect your agent.** These print the setup; you decide what goes into your settings.
 
 ```sh
-recall guide                    # when to use which command, and what is open in this project
-recall import ~/notes --project notes
-recall ask proxy timeout --kind decision
-recall decide --example > d.json && recall decide d.json
-recall used D-20261227-use-sqlite-for-the-job-queue failed "the queue file was locked under load"
-recall trace D-20261227-use-sqlite-for-the-job-queue --back
+recall hook --config claude        # puts a matching decision in front of a request, at most two
+recall mcp --config claude         # tools for claude, codex or opencode, and a line for your AGENTS.md
+recall skill --install ~/.claude/skills
 ```
 
-Every command has `--help` with examples and takes `--json`. Errors say how to fix them.
+Start with the hook if you use Claude Code: many models do not open a memory that they are only told about. For codex the hook is printed too, but it has not been tried there yet. For opencode there is none so far.
 
-A project is the nearest folder with a Git repository. An optional `.recall.json` there sets its name and where decisions are kept as Markdown, so that Git carries them to other machines:
+<details>
+<summary>Other ways to install, and how to check a download</summary>
 
-```json
-{"project": "homelab", "decisions": "docs/decisions"}
-```
+- **By hand:** take a file from the [releases](https://github.com/tamld/openpatina/releases) and compare it with `checksums.txt`. The installers above do this and install nothing when it is wrong.
+- **Where it was built:** `gh attestation verify <file> -R tamld/openpatina`
+- **From source,** with Rust 1.89 or newer: `cargo install --locked --git https://github.com/tamld/openpatina`
+- **Certificates:** the programs carry none from Apple or Microsoft, so the system may question a file that a browser downloaded.
+
+</details>
 
 ## Does it help?
 
-The claim: **an agent reaches the right outcome more often with recall than without, whichever model it is.** Same questions, only the final answer counts, right answers of 10 per cell:
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/outcome-dark.svg">
+  <img src="docs/images/outcome-light.svg" alt="Right answers of four models together: no memory 16 of 39, folder of decision files 34 of 40, recall over MCP 33 of 39, recall as a hook 39 of 40.">
+</picture>
 
-| Model | No memory | Decision files | recall over MCP | recall as a hook |
-|---|---|---|---|---|
-| codex (gpt-6.1-terra) | 4 | 10 | 10 | 10 |
-| Claude Haiku 5.5 | 4 | 10 | 10 | 10 |
-| nemotron-3.5-super-vl-120b | 5 of 9 | 9 | 8 | 10 |
-| nemotron-3.5-lightning-30b | 3 | 5 | 5 of 9 | 9 |
-| **All** | **16 of 39** | **34 of 40** | **33 of 39** | **39 of 40** |
+- **A plain folder of decision files already does a lot.** Over MCP, `recall` was no better than that.
+- **The hook does better than the folder** because it does not wait for the agent to look. Smaller models often do not look.
+- **We wrote the questions ourselves.** They show that the idea can work, not that it will in your project. Models, method and failures: [evals](evals/).
 
-The hook makes the difference: weaker models do not open a memory that they are only told about. Over MCP, recall did no better than a folder of decision files with a line that points to it. All cases are made up and few. Details and failures: [evals](evals/).
+## Is it for you?
 
-## Measured
+| Yes, if | Rather not, if |
+|---|---|
+| Several agents or many sessions work on the same projects | You want every conversation recorded and searchable |
+| Choices keep being reopened, or repeated after they stopped being true | A few decision files in one repository are enough |
+| You want it local: no account, no model, no network, no service | You need a memory shared by a team; there is no sync |
 
-One million records, Apple M4 with 10 cores, each agent session its own process, 10% writes:
+## Limits
 
-| Load | Search, median | Search, 95% under | Lost writes |
-|---|---|---|---|
-| 32 sessions, about 1,400 operations per second | 1.6 to 3.4 ms | 6.0 ms | 0 |
-| 100 sessions, about 1,100 operations per second | 1.6 to 3.4 ms | 5.8 ms | 0 |
-| 32 sessions with no pause, all cores busy | 3.2 to 7.5 ms | 48 ms | 0 |
-| 32 sessions, 16 of them killed on the way | 1.6 to 3.2 ms | 5.7 ms | 0 |
+- **It cannot know that the world changed.** It says what to check. The agent checks.
+- **It compares words, not meaning.** It found the older decision on the same subject in 8 of 10 test pairs, with 1 false alarm in 10. The right note was in the top five for 34 of 42 English questions, and for 4 of 10 Vietnamese questions about English notes.
+- **It does not look for secrets yet.** Records are plain text, and every agent that asks can read them. Read [SECURITY.md](SECURITY.md) first.
 
-The program is 8 MB and one command uses about 7 MB of memory. How to repeat it: [docs/architecture.md](docs/architecture.md#measurements).
+Speed, measured by us on one machine (Apple M4), with one million records and 100 sessions at once: 95% of searches took under 6 ms. [Repeat it yourself](docs/architecture.md#measurements).
 
-## Limits today
+## Find your way
 
-- `recall` cannot know that the world changed. It says what must be measured; the agent measures.
-- It compares words when it looks for an older choice on the same subject. On 20 pairs that were not used to write the rule it found 8 of 10 and asked once without need ([evals](evals/)).
-- Some models do not ask even when told to, and their size does not tell which. The hook helps there. For the others put the lines that `recall mcp --config <client>` prints into the instruction file of the agent.
-- Search matches words, not meaning. In our 42 English questions the right note was in the top five 81% of the time. Vietnamese questions about English notes: 4 of 10.
-- Records are stored as plain text, and there is no check for secrets yet. Anyone who can read your files can read them, and so can every agent that asks. See [SECURITY.md](SECURITY.md).
-- One machine. There is no sync.
+| Question | Page |
+|---|---|
+| Why does it work this way? | [Philosophy](docs/philosophy.md) |
+| How is it built, and how fast is it? | [Architecture](docs/architecture.md) |
+| What can it do today? What comes next? | [Feature map](docs/feature-map.md), [roadmap](docs/roadmap.md) |
+| How was it tested? | [Evidence](evals/) |
+| What did we decide, and under which conditions? | [Our own decisions](docs/decisions/), kept with `recall` |
+| How can I help? | [Contributing](CONTRIBUTING.md) |
 
-## More
-
-[Evidence](evals/) · [Philosophy](docs/philosophy.md) · [Architecture](docs/architecture.md) · [Feature map](docs/feature-map.md) · [Roadmap](docs/roadmap.md) · [Research](docs/research.md) · [Security](docs/security.md) · [Specs](openspec/) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
+**The name.** Rust flakes off and lets the iron below go on rusting. Patina, the green layer on old copper, protects the metal under it. Age does one or the other to a decision too. It depends on what you keep with it.
 
 MIT license.

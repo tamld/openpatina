@@ -22,7 +22,7 @@ tags:
 - mcp
 - service
 - daemon
-project: agent-recall
+project: openpatina
 review_by: 2027-02-28
 ---
 

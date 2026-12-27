@@ -92,14 +92,14 @@ def ask(client, setting, lab, home, question):
     env = {**os.environ, "RECALL_HOME": str(home)}
     server = {"command": str(RECALL), "args": ["mcp"], "env": {"RECALL_HOME": str(home)}}
     if client.startswith("codex"):
-        extra = [f'mcp_servers.agent-recall.enabled={"true" if tool else "false"}', f'mcp_servers.agent-recall.command="{RECALL}"',
-                 f'mcp_servers.agent-recall.env={{RECALL_HOME="{home}"}}']
+        extra = [f'mcp_servers.openpatina.enabled={"true" if tool else "false"}', f'mcp_servers.openpatina.command="{RECALL}"',
+                 f'mcp_servers.openpatina.env={{RECALL_HOME="{home}"}}']
         cmd = ["codex", "exec", "--skip-git-repo-check", "-s", "read-only", *(x for e in extra for x in ("-c", e)), question]
     elif client.startswith("claude"):
         cmd = ["claude", "-p", question, "--model", model, "--strict-mcp-config", "--mcp-config",
-               json.dumps({"mcpServers": {"agent-recall": server} if tool else {}}), "--allowedTools", "Bash(cat:*),Bash(ls:*),Bash(grep:*),Read,mcp__agent-recall"]
+               json.dumps({"mcpServers": {"openpatina": server} if tool else {}}), "--allowedTools", "Bash(cat:*),Bash(ls:*),Bash(grep:*),Read,mcp__openpatina"]
     else:
-        (lab / "opencode.json").write_text(json.dumps({"mcp": {"servers": {"agent-recall": {
+        (lab / "opencode.json").write_text(json.dumps({"mcp": {"servers": {"openpatina": {
             "type": "local", "command": [str(RECALL), "mcp"], "environment": {"RECALL_HOME": str(home)}, "enabled": tool}}}}))
         cmd = ["opencode", "run", "-m", model, question]
     try:

@@ -7,12 +7,12 @@ use std::io::Read;
 use std::process::ExitCode;
 use std::time::Duration;
 
-use agent_recall::engine::Engine;
-use agent_recall::fault::{self, not_found};
-use agent_recall::record::Record;
-use agent_recall::{Result, answer, brief, decide, facts, home, hook, import, index, mcp, project, uses, view};
 use clap::Parser;
 use cli::{Cli, Command};
+use openpatina::engine::Engine;
+use openpatina::fault::{self, not_found};
+use openpatina::record::Record;
+use openpatina::{Result, answer, brief, decide, facts, home, hook, import, index, mcp, project, uses, view};
 use serde_json::json;
 
 fn main() -> ExitCode {

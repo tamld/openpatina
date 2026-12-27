@@ -1,15 +1,15 @@
 [package]
-name = "agent-recall"
+name = "openpatina"
 version = "0.2.1"
 edition = "2024"
 rust-version = "1.89"
-description = "Local memory for AI agents: what was chosen, under which conditions, and how it went"
+description = "Decision memory for AI coding agents: what was chosen, when it still holds, and how it turned out"
 license = "MIT"
-repository = "https://github.com/tamld/agent-recall"
+repository = "https://github.com/tamld/openpatina"
 readme = "README.md"
 keywords = ["agent", "memory", "mcp", "decisions", "cli"]
 categories = ["command-line-utilities", "development-tools"]
-# The name is taken on crates.io by another project. Releases are on GitHub.
+# Releases are on GitHub.
 publish = false
 
 [[bin]]

@@ -1,12 +1,12 @@
 # Installs recall on Windows from a release on GitHub. Refuses a file whose checksum is wrong.
 #
-#   irm https://raw.githubusercontent.com/tamld/agent-recall/main/scripts/install.ps1 | iex
+#   irm https://raw.githubusercontent.com/tamld/openpatina/main/scripts/install.ps1 | iex
 #
 # $env:RECALL_VERSION      for example v0.2.1 [default: the latest]
-# $env:RECALL_INSTALL_DIR  [default: %LOCALAPPDATA%\Programs\agent-recall]
+# $env:RECALL_INSTALL_DIR  [default: %LOCALAPPDATA%\Programs\openpatina]
 # $env:RECALL_URL          address of a folder with the files of the release, for a mirror or a test
 $ErrorActionPreference = "Stop"
-$repo = "tamld/agent-recall"
+$repo = "tamld/openpatina"
 # Not RuntimeInformation::OSArchitecture: Windows PowerShell 5.1 on ARM64 answers X64 there.
 $machine = [Environment]::GetEnvironmentVariable("PROCESSOR_ARCHITECTURE", "Machine")
 $arch = switch ($machine) {
@@ -17,9 +17,9 @@ $arch = switch ($machine) {
 $version = $env:RECALL_VERSION
 if (-not $version) { $version = (Invoke-RestMethod "https://api.github.com/repos/$repo/releases/latest").tag_name }
 if ($version -notmatch '^v\d') { throw "cannot find the latest version; set RECALL_VERSION=vX.Y.Z" }
-$file = "agent-recall_$($version.TrimStart('v'))_windows_$arch.zip"
+$file = "openpatina_$($version.TrimStart('v'))_windows_$arch.zip"
 $from = if ($env:RECALL_URL) { $env:RECALL_URL } else { "https://github.com/$repo/releases/download/$version" }
-$to = if ($env:RECALL_INSTALL_DIR) { $env:RECALL_INSTALL_DIR } else { Join-Path $env:LOCALAPPDATA "Programs\agent-recall" }
+$to = if ($env:RECALL_INSTALL_DIR) { $env:RECALL_INSTALL_DIR } else { Join-Path $env:LOCALAPPDATA "Programs\openpatina" }
 
 $dir = Join-Path ([System.IO.Path]::GetTempPath()) ("recall-" + [guid]::NewGuid().ToString("N"))
 New-Item -ItemType Directory $dir | Out-Null

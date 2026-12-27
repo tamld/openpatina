@@ -3,7 +3,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 v="$(scripts/version.sh)"
-f="agent-recall_$v"
+f="openpatina_$v"
 cat <<END
 | System | File |
 |---|---|
@@ -14,7 +14,7 @@ cat <<END
 | Windows ARM64 | \`${f}_windows_arm64.zip\` |
 
 Check a download: \`sha256sum --ignore-missing -c checksums.txt\` (macOS: \`shasum -a 256 --ignore-missing -c checksums.txt\`).
-Check that it was built here: \`gh attestation verify <file> -R tamld/agent-recall\`.
+Check that it was built here: \`gh attestation verify <file> -R tamld/openpatina\`.
 
 END
 awk -v v="$v" '/^## /{on = ($2 == v); next} on' CHANGELOG.md

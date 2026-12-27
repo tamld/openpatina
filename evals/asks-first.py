@@ -22,7 +22,7 @@ def one(job):
     lab, home = WORK / f"{case}-{run}/home", WORK / f"{case}-{run}/data"
     (lab / ".git").mkdir(parents=True)
     (lab / "AGENTS.md").write_text(LINE)
-    (lab / "opencode.json").write_text(json.dumps({"mcp": {"servers": {"agent-recall": {
+    (lab / "opencode.json").write_text(json.dumps({"mcp": {"servers": {"openpatina": {
         "type": "local", "command": [str(RECALL), "mcp"], "environment": {"RECALL_HOME": str(home)}}}}}))
     decision = {"title": title, "choice": title, "reason": "Cost and work", "trade_off": "Less comfort",
         "applies_when": ["One household uses it"], "rejected": [{"option": other, "why_not": "Cost"}],

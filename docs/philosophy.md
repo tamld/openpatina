@@ -1,5 +1,7 @@
 # Philosophy
 
+Iron rusts because nothing protects it once the surface flakes off. Copper gets a patina, and the patina protects it. Decisions age in the same two ways. What makes the difference is what was kept with them.
+
 **Memory is the trace of a time when reality differed from what we expected: what we chose, what we gave up, what happened. It may guide only while its context still holds, and it is worth something only when it comes back at the right time.**
 
 Knowledge can be looked up again. Memory cannot: nobody else was there. Four things make it memory:

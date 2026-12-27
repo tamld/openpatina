@@ -1,9 +1,9 @@
 ---
-name: agent-recall
+name: openpatina
 description: Memory of earlier decisions with their conditions, trade-offs and results. Use before you choose a design, tool, model, or configuration; after a choice, to record it; and when a choice turned out well or badly. Also use when the user asks why something was chosen or what is known about a topic.
 ---
 
-# agent-recall
+# OpenPatina, command `recall`
 
 Run `recall guide` for the full instructions and the state of this project. The short version:
 

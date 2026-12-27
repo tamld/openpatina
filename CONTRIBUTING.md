@@ -16,6 +16,16 @@ Bug reports and measurements help most, above all: **a case in which recall led 
 
 Agents that work here find the same rules in [AGENTS.md](AGENTS.md).
 
+## How we write
+
+- **The problem and a real example first,** features later. Output is copied from the program; if it is shortened, say so.
+- **A number stands next to its limit,** and says how to repeat it. Bad results go in too.
+- **Short sentences and plain words,** also for readers whose first language is not English. No superlatives, no emoji.
+- **One place for each thing.** The README says why and how to start, `docs/` how it works, `evals/` what was tested.
+- **OpenPatina** is the project, `recall` is the command.
+- **Pictures** come from `scripts/images.py`, for light and dark pages. Never edit the SVG files by hand.
+- Before a release let a model that does not know the project read the README. Ask what it did not understand and what it does not believe.
+
 ## Release
 
 Set the version in `Cargo.toml`, write the entry in `CHANGELOG.md`, merge to `main`. `gh workflow run release.yml` builds and tries every file without publishing. Then push the tag: `git tag v0.2.1 && git push origin v0.2.1`. The workflow refuses a tag that is not on `main` or does not match the version.

@@ -11,7 +11,7 @@ use crate::args::{FactArgs, ScopeArgs};
 #[derive(Parser)]
 #[command(name = "recall", version, after_help = "New here? Run `recall guide`: it says when to use which command.")]
 pub struct Cli {
-    /// Data folder [default: $RECALL_HOME, or agent-recall in the user's data folder]
+    /// Data folder [default: $RECALL_HOME, or openpatina in the user's data folder]
     #[arg(long, global = true, value_name = "DIR")]
     pub home: Option<PathBuf>,
     /// Print JSON instead of text
@@ -77,7 +77,7 @@ pub enum Command {
         id: String,
         /// followed: you did what it says; changed_plan: you did something else because of it; not_applicable: a condition
         /// failed; worked or failed: how the choice turned out later
-        #[arg(value_parser = agent_recall::uses::EFFECTS)]
+        #[arg(value_parser = openpatina::uses::EFFECTS)]
         effect: String,
         /// What you did, or which condition failed, in one sentence
         note: String,

@@ -2,8 +2,8 @@
 
 mod common;
 
-use agent_recall::{decide, uses};
 use common::{Home, Temp, decision, run, text};
+use openpatina::{decide, uses};
 use serde_json::json;
 
 #[test]

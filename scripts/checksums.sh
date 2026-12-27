@@ -3,12 +3,12 @@
 set -eu
 cd "$(dirname "$0")/.."
 v="$(scripts/version.sh)"
-want="agent-recall_$v.spdx.json
-agent-recall_${v}_darwin_all.tar.gz
-agent-recall_${v}_linux_amd64.tar.gz
-agent-recall_${v}_linux_arm64.tar.gz
-agent-recall_${v}_windows_amd64.zip
-agent-recall_${v}_windows_arm64.zip"
+want="openpatina_$v.spdx.json
+openpatina_${v}_darwin_all.tar.gz
+openpatina_${v}_linux_amd64.tar.gz
+openpatina_${v}_linux_arm64.tar.gz
+openpatina_${v}_windows_amd64.zip
+openpatina_${v}_windows_arm64.zip"
 cd dist
 rm -f checksums.txt
 have="$(find . -type f | sed 's,^\./,,' | LC_ALL=C sort)"

@@ -20,7 +20,7 @@ decided_by: agent
 tags:
 - ranking
 - scope
-project: agent-recall
+project: openpatina
 review_by: 2027-02-28
 surprise: The missing note was not a problem of search by meaning, but of the crowd.
 ---

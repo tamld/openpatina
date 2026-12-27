@@ -2,9 +2,9 @@
 
 use std::path::Path;
 
-use agent_recall::Result;
-use agent_recall::engine::Engine;
-use agent_recall::record::Scope;
+use openpatina::Result;
+use openpatina::engine::Engine;
+use openpatina::record::Scope;
 
 fn main() -> Result<()> {
     let a: Vec<String> = std::env::args().collect();

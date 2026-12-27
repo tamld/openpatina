@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 330" width="880" height="330" role="img">
+<title>Share of right answers, four models</title><desc>No memory: 16 of 39; Folder of decision files: 34 of 40; recall over MCP: 33 of 39; recall as a hook: 39 of 40</desc>
+<rect x="0" y="0" width="880" height="330" rx="18" fill="#FBF8F3"/>
+<text x="30" y="48" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="20" font-weight="700" fill="#23201C" text-anchor="start">Right answers out of about 40, four models together</text>
+<text x="30" y="74" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="15" font-weight="400" fill="#665D53" text-anchor="start">Five made-up questions, two runs each. Small samples: read it as a hint.</text>
+<path d="M250.0 98 V280" stroke="#DFD6CA" stroke-width="1"/>
+<text x="250.0" y="304" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="400" fill="#665D53" text-anchor="middle">0%</text>
+<path d="M510.0 98 V280" stroke="#DFD6CA" stroke-width="1"/>
+<text x="510.0" y="304" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="400" fill="#665D53" text-anchor="middle">50%</text>
+<path d="M770.0 98 V280" stroke="#DFD6CA" stroke-width="1"/>
+<text x="770.0" y="304" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="400" fill="#665D53" text-anchor="middle">100%</text>
+<text x="236" y="127" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#23201C" text-anchor="end">No memory</text>
+<path d="M250 110 h209.3 a4 4 0 0 1 4 4 v16 a4 4 0 0 1 -4 4 h-209.3z" fill="#B9AFA3"/>
+<rect x="467.3" y="110" width="76" height="24" fill="#FBF8F3"/>
+<text x="473.33333333333337" y="128" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="16" font-weight="600" fill="#23201C" text-anchor="start">16 of 39</text>
+<text x="236" y="170" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#23201C" text-anchor="end">Folder of decision files</text>
+<path d="M250 153 h438.0 a4 4 0 0 1 4 4 v16 a4 4 0 0 1 -4 4 h-438.0z" fill="#B9AFA3"/>
+<rect x="696.0" y="153" width="76" height="24" fill="#FBF8F3"/>
+<text x="702.0" y="171" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="16" font-weight="600" fill="#23201C" text-anchor="start">34 of 40</text>
+<text x="236" y="213" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#23201C" text-anchor="end">recall over MCP</text>
+<path d="M250 196 h436.0 a4 4 0 0 1 4 4 v16 a4 4 0 0 1 -4 4 h-436.0z" fill="#B9AFA3"/>
+<rect x="694.0" y="196" width="76" height="24" fill="#FBF8F3"/>
+<text x="700.0" y="214" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="16" font-weight="600" fill="#23201C" text-anchor="start">33 of 39</text>
+<text x="236" y="256" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="16" font-weight="700" fill="#23201C" text-anchor="end">recall as a hook</text>
+<path d="M250 239 h503.0 a4 4 0 0 1 4 4 v16 a4 4 0 0 1 -4 4 h-503.0z" fill="#0A8068"/>
+<rect x="761.0" y="239" width="76" height="24" fill="#FBF8F3"/>
+<text x="767.0" y="257" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="16" font-weight="600" fill="#23201C" text-anchor="start">39 of 40</text>
+</svg>

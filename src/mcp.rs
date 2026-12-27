@@ -68,7 +68,7 @@ fn handle(s: &mut Session, m: &Value) -> Option<Value> {
             json!({
                 "protocolVersion": if VERSIONS.contains(&asked) { asked } else { VERSIONS[0] },
                 "capabilities": {"tools": {}},
-                "serverInfo": {"name": "agent-recall", "version": env!("CARGO_PKG_VERSION")},
+                "serverInfo": {"name": "openpatina", "version": env!("CARGO_PKG_VERSION")},
                 "instructions": format!("{}\n{brief}", include_str!("../assets/mcp-instructions.md")),
             })
         }

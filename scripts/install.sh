@@ -1,14 +1,14 @@
 #!/bin/sh
 # Installs recall on macOS and Linux from a release on GitHub. Refuses a file whose checksum is wrong.
 #
-#   curl -fsSL https://raw.githubusercontent.com/tamld/agent-recall/main/scripts/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/tamld/openpatina/main/scripts/install.sh | sh
 #
 # RECALL_VERSION      for example v0.2.1 [default: the latest]
 # RECALL_INSTALL_DIR  [default: ~/.local/bin]
 # RECALL_VERIFY=1     also check with cosign or gh that the file was built by this repository
 # RECALL_URL          folder with the files of the release, for a mirror or a test
 set -eu
-repo=tamld/agent-recall
+repo=tamld/openpatina
 stop() { echo "install: $*" >&2; exit 1; }
 
 main() {
@@ -30,7 +30,7 @@ main() {
         version="${version##*/}"
     fi
     case "$version" in v[0-9]*) ;; *) stop "cannot find the latest version; set RECALL_VERSION=vX.Y.Z" ;; esac
-    file="agent-recall_${version#v}_$system.tar.gz"
+    file="openpatina_${version#v}_$system.tar.gz"
     from="${RECALL_URL:-https://github.com/$repo/releases/download/$version}"
     to="${RECALL_INSTALL_DIR:-$HOME/.local/bin}"
 

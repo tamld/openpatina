@@ -4,10 +4,10 @@ mod common;
 
 use std::time::Duration;
 
-use agent_recall::engine::Engine;
-use agent_recall::import::import;
-use agent_recall::record::{Link, Record, Scope};
 use common::Temp;
+use openpatina::engine::Engine;
+use openpatina::import::import;
+use openpatina::record::{Link, Record, Scope};
 
 fn rec(id: &str, title: &str, body: &str) -> Record {
     Record { id: id.into(), kind: "knowledge".into(), title: title.into(), body: body.into(), ..Record::default() }

@@ -21,7 +21,7 @@ tags:
 - release
 - license
 - security
-project: agent-recall
+project: openpatina
 review_by: 2027-02-28
 ---
 

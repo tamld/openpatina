@@ -6,8 +6,8 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 use std::sync::atomic::{AtomicU32, Ordering};
 
-use agent_recall::decision::{Decision, Rejected};
-use agent_recall::engine::Engine;
+use openpatina::decision::{Decision, Rejected};
+use openpatina::engine::Engine;
 
 /// A folder that is removed again when the test ends.
 pub struct Temp(pub PathBuf);
