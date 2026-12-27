@@ -1,0 +1,34 @@
+//! Connecting other programs. Everything here prints; only `skill --install` writes, and only its own file.
+
+use std::path::Path;
+
+use agent_recall::Result;
+use serde_json::json;
+
+use crate::cli::Client;
+
+pub fn skill(install: Option<&Path>) -> Result<String> {
+    let text = include_str!("../assets/skill/SKILL.md");
+    let Some(folder) = install else { return Ok(text.into()) };
+    let folder = folder.join("agent-recall");
+    std::fs::create_dir_all(&folder)?;
+    std::fs::write(folder.join("SKILL.md"), text)?;
+    Ok(format!("installed {}", folder.join("SKILL.md").display()))
+}
+
+pub fn config(client: Client) -> Result<String> {
+    let exe = std::env::current_exe()?.display().to_string();
+    let server = match client {
+        Client::Claude => format!("claude mcp add --scope user agent-recall -- {exe:?} mcp"),
+        Client::Codex => {
+            format!("# ~/.codex/config.toml\n[mcp_servers.agent-recall]\ncommand = {exe:?}\nargs = [\"mcp\"]")
+        }
+        Client::Opencode => {
+            let entry = json!({"mcp": {"servers": {"agent-recall": {"type": "local", "command": [exe, "mcp"]}}}});
+            format!("# ~/.config/opencode/opencode.json\n{}", serde_json::to_string_pretty(&entry)?)
+        }
+    };
+    // Measured: with the server alone an agent asked in 1 of 4 cases, with this line in 8 of 8.
+    let line = include_str!("../assets/reminder.md").trim_end();
+    Ok(format!("{server}\n\n# Add this line to the instruction file of the agent (AGENTS.md or CLAUDE.md):\n{line}"))
+}

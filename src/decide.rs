@@ -1,0 +1,114 @@
+//! Stores a decision, and retires the one it replaces.
+
+use std::io::Write;
+use std::path::Path;
+
+use serde::Serialize;
+
+use crate::decision::Decision;
+use crate::engine::Engine;
+use crate::fault::{fault, not_found};
+use crate::project::Project;
+use crate::record::{DECISION, Link, Record};
+use crate::{Result, clock, rivals};
+
+#[derive(Serialize)]
+struct Header<'a> {
+    id: &'a str,
+    status: &'a str,
+    date: &'a str,
+    #[serde(flatten)]
+    decision: &'a Decision,
+}
+
+/// Fill in the project and its decision folder from the place where the caller works, then store.
+pub fn record_here(e: &mut Engine, mut d: Decision, folder: Option<&Path>, here: Option<&Project>) -> Result<Record> {
+    if d.project.is_empty() {
+        d.project = here.map(|p| p.name.clone()).unwrap_or_default();
+    }
+    // A decision about another project does not belong into this repository.
+    let default = here.filter(|p| p.name == d.project).and_then(|p| p.decisions.as_deref());
+    record(e, &d, folder.or(default))
+}
+
+/// Check and store a decision. With `folder`, also write it as a Markdown file there.
+pub fn record(e: &mut Engine, d: &Decision, folder: Option<&Path>) -> Result<Record> {
+    let problems = d.problems();
+    if !problems.is_empty() {
+        return Err(fault("refused", format!("decision refused:\n  - {}", problems.join("\n  - "))));
+    }
+    // From here on nobody else may store a decision: the checks below must still hold when we write.
+    let _lock = e.exclusive()?;
+    let today = clock::today();
+    let words = d.title.split(|c: char| !c.is_ascii_alphanumeric()).filter(|w| !w.is_empty()).take(8);
+    let slug = words.map(str::to_ascii_lowercase).collect::<Vec<_>>().join("-");
+    if slug.is_empty() {
+        return Err(fault("refused", "title: needs letters a-z or digits"));
+    }
+    let id = format!("D-{}-{slug}", today.replace('-', ""));
+    if e.store.by_id(&id)?.is_some() {
+        return Err(fault("exists", format!("{id} exists; use another title, or `supersedes` to replace it")));
+    }
+    let decision = |id: &String| e.store.by_id(id)?.filter(|r| r.kind == DECISION).ok_or_else(|| not_found(id));
+    let old = if d.supersedes.is_empty() { None } else { Some(decision(&d.supersedes)?) };
+    if let Some(old) = old.as_ref().filter(|o| o.status == "superseded") {
+        let by = e.store.replaced_by(&old.id)?.unwrap_or_default();
+        return Err(fault("exists", format!("{} was already replaced by {by}; read that one first", old.id)));
+    }
+    for id in &d.coexists_with {
+        decision(id)?;
+    }
+    rivals::check(e, d)?;
+
+    let body = serde_norway::to_string(&Header { id: &id, status: "active", date: &today, decision: d })?;
+    let mut source = String::new();
+    if let Some(folder) = folder {
+        std::fs::create_dir_all(folder)?;
+        let path = folder.canonicalize()?.join(format!("{id}.md"));
+        let mut file = std::fs::File::create_new(&path)?;
+        write!(file, "---\n{body}---\n\n# {}\n", d.title)?;
+        source = path.display().to_string();
+    }
+    let link = |rel: &str, to: &String| Link { rel: rel.into(), to: to.clone() };
+    let mut links: Vec<Link> = d.evidence.iter().map(|e| link("evidence", e)).collect();
+    links.extend(d.coexists_with.iter().map(|id| link("coexists_with", id)));
+    if old.is_some() {
+        links.push(link("supersedes", &d.supersedes));
+    }
+    let new = Record {
+        id: id.clone(),
+        kind: DECISION.into(),
+        title: d.title.clone(),
+        body: body.trim().into(),
+        status: "active".into(),
+        project: d.project.clone(),
+        host: d.host.clone(),
+        task: d.task.clone(),
+        source,
+        created: today,
+        tags: d.tags.clone(),
+        links,
+    };
+    let mut changes = vec![new.clone()];
+    if let Some(mut old) = old {
+        let retire = |text: &str| {
+            let state = format!("status: superseded\nsuperseded_by: {id}\nsuperseded_reason: {}", d.supersedes_reason);
+            text.replacen("status: active", &state, 1)
+        };
+        if Path::new(&old.source).is_file() {
+            replace_file(Path::new(&old.source), &retire(&std::fs::read_to_string(&old.source)?))?;
+        }
+        old.body = retire(&old.body);
+        old.status = "superseded".into();
+        changes.push(old);
+    }
+    e.put(&changes)?;
+    Ok(new)
+}
+
+/// A reader sees the old file or the new one, never half of it.
+fn replace_file(path: &Path, text: &str) -> Result<()> {
+    let new = path.with_extension("md.new");
+    std::fs::write(&new, text)?;
+    Ok(std::fs::rename(new, path)?)
+}

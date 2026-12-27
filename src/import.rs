@@ -8,6 +8,7 @@ use serde_norway::{Mapping, Value};
 use crate::Result;
 use crate::engine::Engine;
 use crate::record::{DECISION, KNOWLEDGE, Link, Record};
+use crate::uses;
 
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Report {
@@ -20,6 +21,8 @@ pub struct Report {
 
 /// Mirror every `.md` file under `root` into the project `project`.
 pub fn import(engine: &mut Engine, root: &Path, project: &str) -> Result<Report> {
+    // Without the lock, a decision written after the walk would look like a removed file.
+    let _lock = engine.exclusive()?;
     let mut files = Vec::new();
     walk(root, &mut files)?;
     files.sort();
@@ -28,12 +31,16 @@ pub fn import(engine: &mut Engine, root: &Path, project: &str) -> Result<Report>
     let mut report = Report::default();
     let mut changed = Vec::new();
     let mut seen = HashSet::new();
+    let mut results = Vec::new();
     for file in &files {
         let id = id(root, file, project);
         let text = String::from_utf8_lossy(&std::fs::read(file)?).into_owned();
         let (record, good) = note(&id, project, file, &text, &names);
         if !good {
             report.bad_header.push(id.clone());
+        }
+        if record.kind == DECISION {
+            results.push((id.clone(), text));
         }
         if engine.store.by_id(&id)?.is_some_and(|old| same(&old, &record)) {
             report.unchanged += 1;
@@ -44,6 +51,9 @@ pub fn import(engine: &mut Engine, root: &Path, project: &str) -> Result<Report>
     }
     report.changed = changed.len();
     engine.put(&changed)?;
+    for (id, text) in &results {
+        uses::restore(&engine.store, id, text)?;
+    }
     for id in engine.store.ids_from(&format!("{}{}", root.display(), std::path::MAIN_SEPARATOR))? {
         if !seen.contains(&id) {
             report.removed += usize::from(engine.store.delete(&id)?);

@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 use std::sync::atomic::{AtomicU32, Ordering};
 
+use agent_recall::decision::{Decision, Rejected};
 use agent_recall::engine::Engine;
 
 /// A folder that is removed again when the test ends.
@@ -43,9 +44,15 @@ impl Drop for Home {
     }
 }
 
+/// Runs outside of any project, so that nothing is written into this repository.
 pub fn run(home: &Path, args: &[&str], input: &str) -> Output {
+    run_in(&std::env::temp_dir(), home, args, input)
+}
+
+pub fn run_in(cwd: &Path, home: &Path, args: &[&str], input: &str) -> Output {
     let mut child = Command::new(env!("CARGO_BIN_EXE_recall"))
         .env("RECALL_HOME", home)
+        .current_dir(cwd)
         .args(args)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -58,4 +65,18 @@ pub fn run(home: &Path, args: &[&str], input: &str) -> Output {
 
 pub fn text(o: &Output) -> String {
     format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr))
+}
+
+pub fn decision(title: &str) -> Decision {
+    Decision {
+        title: title.into(),
+        choice: "SQLite".into(),
+        reason: "One machine".into(),
+        trade_off: "No second machine".into(),
+        applies_when: vec!["One machine".into()],
+        rejected: vec![Rejected { option: "Redis".into(), why_not: "One more service".into() }],
+        evidence: vec!["file:load-test.md".into()],
+        decided_by: "agent".into(),
+        ..Decision::default()
+    }
 }

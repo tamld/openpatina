@@ -1,23 +1,39 @@
 mod args;
 mod cli;
+mod clients;
 
+use std::collections::BTreeMap;
 use std::io::Read;
-use std::path::Path;
 use std::process::ExitCode;
 use std::time::Duration;
 
 use agent_recall::engine::Engine;
+use agent_recall::fault::{self, not_found};
 use agent_recall::record::Record;
-use agent_recall::{Result, answer, decision, facts, home, import, index, mcp};
+use agent_recall::{Result, answer, brief, decide, facts, home, import, index, mcp, project, uses, view};
 use clap::Parser;
-use cli::{Cli, Client, Command};
+use cli::{Cli, Command};
 use serde_json::json;
 
 fn main() -> ExitCode {
-    match run(Cli::parse()) {
+    let json = std::env::args().any(|a| a == "--json");
+    let cli = match Cli::try_parse() {
+        Ok(cli) => cli,
+        Err(e) if json && e.use_stderr() => {
+            println!("{}", fault::json(&fault::fault("usage", e.to_string())));
+            return ExitCode::from(2);
+        }
+        Err(e) => e.exit(),
+    };
+    match run(cli) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
-            eprintln!("recall: {e}");
+            // With --json the standard output is always JSON, also for errors.
+            if json {
+                println!("{}", fault::json(&e))
+            } else {
+                eprintln!("recall: {e}")
+            }
             ExitCode::FAILURE
         }
     }
@@ -26,13 +42,16 @@ fn main() -> ExitCode {
 fn run(cli: Cli) -> Result<()> {
     // These need no data folder.
     match &cli.command {
-        Command::Guide => return show(include_str!("../assets/guide.md")),
         Command::Decide { example: true, .. } => return show(include_str!("../assets/decision-example.json")),
-        Command::Skill { install } => return skill(install.as_deref()),
-        Command::Mcp { config: Some(client) } => return show(&config(*client)?),
+        Command::Skill { install } => return show(&clients::skill(install.as_deref())?),
+        Command::Mcp { config: Some(client) } => return show(&clients::config(*client)?),
         _ => {}
     }
     let dir = cli.home.map_or_else(home::default_dir, Ok)?;
+    let here = project::find(&std::env::current_dir()?)?;
+    if matches!(cli.command, Command::Guide) {
+        return show(&format!("{}\n{}", include_str!("../assets/guide.md"), brief::at(&dir, here.as_ref())?));
+    }
     if matches!(cli.command, Command::Reindex) && dir.join(index::FOLDER).exists() {
         std::fs::remove_dir_all(dir.join(index::FOLDER))?;
     }
@@ -42,11 +61,12 @@ fn run(cli: Cli) -> Result<()> {
     };
     match cli.command {
         Command::Ask { words, scope, limit } => {
-            let found = e.ask(&words.join(" "), &scope.into(), limit)?;
-            say(answer::text(&found), answer::json(&found));
+            let scope = scope.into();
+            let found = view::view(&e, e.ask(&words.join(" "), &scope, limit)?, &scope)?;
+            say(answer::text(&found), json!(found));
         }
         Command::Get { id } => {
-            let r = e.store.by_id(&id)?.ok_or_else(|| format!("no record: {id}; use `recall ask` to find the id"))?;
+            let r = e.store.by_id(&id)?.ok_or_else(|| not_found(&id))?;
             println!("{}", serde_json::to_string_pretty(&r)?);
         }
         Command::Trace { id, back, depth } => {
@@ -61,12 +81,13 @@ fn run(cli: Cli) -> Result<()> {
             };
             let d =
                 serde_json::from_str(&text).map_err(|e| format!("{e}; `recall decide --example` prints the format"))?;
-            let id = decision::record(&mut e, &d, to.as_deref())?;
-            say(format!("stored {id}"), json!({"id": id}));
+            let r = decide::record_here(&mut e, d, to.as_deref(), here.as_ref())?;
+            say(facts::stored(&r), json!({"id": r.id, "project": r.project, "file": r.source}));
         }
         Command::Used { id, effect, note, actor } => {
-            decision::used(&e, &id, &effect, &note, &actor)?;
-            say("noted".into(), json!({"id": id, "effect": effect}));
+            let file = uses::used(&e, &id, &effect, &note, &actor)?;
+            let also = file.as_ref().map(|f| format!(", also in {f}")).unwrap_or_default();
+            say(format!("noted{also}"), json!({"id": id, "effect": effect, "file": file}));
         }
         Command::Add { jsonl: true, .. } => {
             let mut records = Vec::new();
@@ -80,12 +101,16 @@ fn run(cli: Cli) -> Result<()> {
             say(format!("stored {}", records.len()), json!({"stored": records.len()}));
         }
         Command::Add { title, fact, .. } => {
-            let id = facts::add(&mut e, fact.record(title.unwrap_or_default()))?;
-            say(format!("stored {id}"), json!({"id": id}));
+            let mut fact = fact.record(title.unwrap_or_default());
+            if fact.project.is_empty() {
+                fact.project = here.map(|p| p.name).unwrap_or_default();
+            }
+            let r = facts::add(&mut e, fact)?;
+            say(facts::stored(&r), json!({"id": r.id, "project": r.project}));
         }
         Command::Rm { id } => {
             if !e.store.delete(&id)? {
-                return Err(format!("no record: {id}").into());
+                return Err(not_found(&id));
             }
             say(format!("deleted {id}"), json!({"deleted": id}));
         }
@@ -103,13 +128,18 @@ fn run(cli: Cli) -> Result<()> {
         }
         Command::Status | Command::Reindex => {
             let behind = e.refresh(Duration::from_secs(600))?;
-            let (records, uses) = (e.store.count()?, e.store.use_count()?);
+            let (records, counts) = (e.store.count()?, e.store.use_counts()?);
+            let total: i64 = counts.iter().map(|c| c.1).sum();
+            let each = counts.iter().map(|(effect, n)| format!("\n  {effect} {n}")).collect::<String>();
             say(
-                format!("records {records}\nnot indexed {behind}\nreported uses {uses}\nfolder {}", dir.display()),
-                json!({"records": records, "not_indexed": behind, "uses": uses, "folder": dir}),
+                format!(
+                    "records {records}\nnot indexed {behind}\nreported uses {total}{each}\nfolder {}",
+                    dir.display()
+                ),
+                json!({"records": records, "not_indexed": behind, "uses": counts.into_iter().collect::<BTreeMap<_, _>>(), "folder": dir}),
             );
         }
-        Command::Mcp { .. } => mcp::serve(&mut e)?,
+        Command::Mcp { .. } => mcp::serve(&mut e, &dir, here.as_ref())?,
         Command::Guide | Command::Skill { .. } => {}
     }
     Ok(())
@@ -124,27 +154,4 @@ fn stdin() -> Result<String> {
     let mut text = String::new();
     std::io::stdin().read_to_string(&mut text)?;
     Ok(text)
-}
-
-fn skill(install: Option<&Path>) -> Result<()> {
-    let text = include_str!("../assets/skill/SKILL.md");
-    let Some(folder) = install else { return show(text) };
-    let folder = folder.join("agent-recall");
-    std::fs::create_dir_all(&folder)?;
-    std::fs::write(folder.join("SKILL.md"), text)?;
-    show(&format!("installed {}", folder.join("SKILL.md").display()))
-}
-
-fn config(client: Client) -> Result<String> {
-    let exe = std::env::current_exe()?.display().to_string();
-    Ok(match client {
-        Client::Claude => format!("claude mcp add --scope user agent-recall -- {exe:?} mcp"),
-        Client::Codex => {
-            format!("# ~/.codex/config.toml\n[mcp_servers.agent-recall]\ncommand = {exe:?}\nargs = [\"mcp\"]")
-        }
-        Client::Opencode => {
-            let entry = json!({"mcp": {"agent-recall": {"type": "local", "command": [exe, "mcp"], "enabled": true}}});
-            serde_json::to_string_pretty(&entry)?
-        }
-    })
 }

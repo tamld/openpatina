@@ -3,11 +3,14 @@
   "choice": "What was chosen, in one or two sentences.",
   "reason": "Why it was better in this case, with numbers if you have them.",
   "trade_off": "What this choice costs or gives up.",
-  "applies_when": ["One machine", "Fewer than 100 jobs per second"],
+  "applies_when": [
+    "One machine",
+    {"when": "Fewer than 100 jobs per second", "check": "a command that only reads, for example: cat /var/log/queue-rate"}
+  ],
   "rejected": [{"option": "Redis", "why_not": "One more service to run for this load"}],
   "evidence": ["file:docs/load-test.md"],
   "decided_by": "agent",
+  "surprise": "Optional: what turned out different from what you expected.",
   "tags": ["queue", "sqlite"],
-  "project": "my-project",
   "review_by": "2027-06-30"
 }

@@ -1,42 +1,56 @@
-//! Turns hits into an answer. Decisions and knowledge never share a group: a
-//! decision was right only under its conditions, and the reader must check them.
+//! Turns a view into text. Decisions and knowledge never share a group: a decision
+//! was right only under its conditions, and the reader must check them.
 
 use std::fmt::Write;
 
-use crate::engine::Answer;
-use crate::record::{DECISION, Record};
 use crate::trace::Step;
+use crate::view::{Item, View};
 
-const PREVIEW: usize = 280;
-
-pub fn text(a: &Answer) -> String {
-    let (decisions, rest): (Vec<_>, Vec<_>) = a.hits.iter().map(|(_, r)| r).partition(|r| r.kind == DECISION);
+pub fn text(v: &View) -> String {
     let mut out = String::new();
-    if a.behind > 0 {
-        let _ = writeln!(out, "INCOMPLETE - {} new records are still being indexed; ask again soon.\n", a.behind);
-    }
-    if !decisions.is_empty() {
-        out.push_str("DECISIONS - right only under their conditions. Check each condition before you follow one.\n");
-        for r in decisions {
-            let _ = writeln!(out, "\n[{}] {}{}\n{}", r.id, r.title, notes(r), indent(&r.body));
+    if !v.decisions.is_empty() {
+        out.push_str(
+            "DECISIONS - right only under their conditions. A record cannot know what changed since:\n\
+             measure each condition now, before you follow one.\n",
+        );
+        if v.decisions.iter().any(|d| d.text.contains("  check: ")) {
+            out.push_str(
+                "A `check` was written by whoever stored the record. Read it first; run it only if it just reads.\n",
+            );
         }
+        v.decisions.iter().for_each(|d| item(&mut out, d));
         out.push('\n');
     }
-    if !rest.is_empty() {
+    if !v.knowledge.is_empty() {
         out.push_str("KNOWLEDGE - read the record before you rely on it.\n");
-        for r in rest {
-            let _ = writeln!(out, "\n[{}] {}{}\n  {}", r.id, r.title, notes(r), preview(&r.body));
-        }
+        v.knowledge.iter().for_each(|k| item(&mut out, k));
+        out.push('\n');
     }
-    if a.hits.is_empty() {
-        out.push_str("Nothing found.\n");
+    if v.status == "none" || v.status == "unknown_scope" {
+        out.push_str("NOTHING FOUND\n");
+    }
+    for next in &v.next {
+        let _ = writeln!(out, "next: {next}");
     }
     out
 }
 
-pub fn json(a: &Answer) -> serde_json::Value {
-    let hits: Vec<_> = a.hits.iter().map(|(score, r)| serde_json::json!({"score": score, "record": r})).collect();
-    serde_json::json!({"behind": a.behind, "hits": hits})
+fn item(out: &mut String, i: &Item) {
+    let facts: Vec<&str> =
+        [&i.status, &i.created, &i.project].into_iter().map(|s| s.as_str()).filter(|s| !s.is_empty()).collect();
+    let _ = writeln!(out, "\n[{}] {} ({})", i.id, i.title, facts.join(", "));
+    for w in &i.warnings {
+        let _ = writeln!(out, "  ! {w}");
+    }
+    if !i.history.is_empty() {
+        let _ = writeln!(out, "  history: {}", i.history);
+    }
+    for line in i.text.lines() {
+        let _ = writeln!(out, "  {line}");
+    }
+    if i.shortened && i.text.starts_with("choice:") {
+        let _ = writeln!(out, "  (shortened; get {} shows all)", i.id);
+    }
 }
 
 pub fn trace(steps: &[Step]) -> String {
@@ -44,24 +58,4 @@ pub fn trace(steps: &[Step]) -> String {
         return "No links.\n".into();
     }
     steps.iter().map(|s| format!("{}{} -{}-> {}\n", "  ".repeat(s.depth as usize - 1), s.from, s.rel, s.to)).collect()
-}
-
-fn notes(r: &Record) -> String {
-    if r.status == "superseded" {
-        return " (SUPERSEDED - do not follow; `trace --back` shows the newer decision)".into();
-    }
-    let parts: Vec<&str> = [r.status.as_str(), &r.created].into_iter().filter(|s| !s.is_empty()).collect();
-    if parts.is_empty() { String::new() } else { format!(" ({})", parts.join(", ")) }
-}
-
-fn indent(body: &str) -> String {
-    body.lines().map(|l| format!("  {l}")).collect::<Vec<_>>().join("\n")
-}
-
-fn preview(body: &str) -> String {
-    let flat = body.split_whitespace().collect::<Vec<_>>().join(" ");
-    match flat.char_indices().nth(PREVIEW) {
-        Some((at, _)) => format!("{}...", &flat[..at]),
-        None => flat,
-    }
 }

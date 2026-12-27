@@ -116,7 +116,7 @@
           },
           "project": {
             "type": "string",
-            "description": "Project it belongs to"
+            "description": "Project it belongs to. Leave it out to use the project of the current folder"
           },
           "host": {
             "type": "string",
@@ -174,10 +174,31 @@
           },
           "applies_when": {
             "type": "array",
+            "description": "Conditions that must hold for this choice to be right, at least one. Give a check when the condition can be measured",
             "items": {
-              "type": "string"
-            },
-            "description": "Conditions that must hold; if one fails, decide again"
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "when": {
+                      "type": "string",
+                      "description": "The condition"
+                    },
+                    "check": {
+                      "type": "string",
+                      "description": "A command that only reads and shows whether it holds. It is shown to later agents, never run by the memory"
+                    }
+                  },
+                  "required": [
+                    "when",
+                    "check"
+                  ]
+                }
+              ]
+            }
           },
           "rejected": {
             "type": "array",
@@ -218,7 +239,7 @@
           },
           "project": {
             "type": "string",
-            "description": "Project it belongs to"
+            "description": "Project it belongs to. Leave it out to use the project of the current folder"
           },
           "host": {
             "type": "string",
@@ -242,6 +263,25 @@
           "supersedes": {
             "type": "string",
             "description": "id of the decision this one replaces"
+          },
+          "surprise": {
+            "type": "string",
+            "description": "Optional: what turned out different from what was expected"
+          },
+          "supersedes_reason": {
+            "type": "string",
+            "enum": [
+              "expired",
+              "was_wrong"
+            ],
+            "description": "Required with supersedes. expired: the old one was right and its conditions ended; was_wrong: it was never right"
+          },
+          "coexists_with": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Ids of active decisions on the same subject that stay valid under their own conditions"
           }
         },
         "required": [
@@ -277,9 +317,11 @@
             "enum": [
               "followed",
               "changed_plan",
-              "not_applicable"
+              "not_applicable",
+              "worked",
+              "failed"
             ],
-            "description": "followed: you did what it says; changed_plan: you did something else because of it; not_applicable: a condition failed"
+            "description": "followed: you did what it says; changed_plan: you did something else because of it; not_applicable: a condition failed; worked or failed: how the choice turned out later"
           },
           "note": {
             "type": "string",

@@ -5,7 +5,8 @@
 //! through the few records that are newer than it. When enough of those have
 //! collected, the next writer brings the index up to date.
 
-use std::path::Path;
+use std::fs::File;
+use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use crate::Result;
@@ -20,6 +21,7 @@ const TAIL: i64 = 256;
 const TAIL_LIMIT: i64 = 4096;
 
 pub struct Engine {
+    dir: PathBuf,
     pub store: Store,
     pub search: Search,
 }
@@ -36,7 +38,16 @@ impl Engine {
         private_folder(dir)?;
         let store = Store::open(&dir.join("records.sqlite"))?;
         let search = Search::open(&dir.join(index::FOLDER), store.is_writable())?;
-        Ok(Self { store, search })
+        Ok(Self { dir: dir.to_owned(), store, search })
+    }
+
+    /// For steps that look first and write later, or that change files next to the store.
+    /// One process at a time; the system frees the lock when a process dies.
+    pub fn exclusive(&self) -> Result<File> {
+        self.store.must_be_writable()?;
+        let lock = File::create(self.dir.join("change.lock"))?;
+        lock.lock()?;
+        Ok(lock)
     }
 
     /// Store records. They can be found as soon as this returns.
@@ -87,7 +98,9 @@ impl Engine {
             }
             Ok(())
         })?;
-        hits.sort_by(|a, b| b.1.total_cmp(&a.1).then(b.0.cmp(&a.0)));
+        // A replaced decision stays visible, but never above one that is still active.
+        let replaced = |r: &Record| r.status == "superseded";
+        hits.sort_by(|a, b| replaced(&a.2).cmp(&replaced(&b.2)).then(b.1.total_cmp(&a.1)).then(b.0.cmp(&a.0)));
         hits.truncate(limit);
         Ok(Answer { hits: hits.into_iter().map(|(_, score, r)| (score, r)).collect(), behind: from - position })
     }

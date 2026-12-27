@@ -26,9 +26,11 @@ CREATE TABLE IF NOT EXISTS links (
   PRIMARY KEY (src, rel, dst)
 ) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS links_dst ON links (dst);
+CREATE INDEX IF NOT EXISTS decisions ON records (project) WHERE kind = 'decision';
 CREATE TABLE IF NOT EXISTS uses (day TEXT NOT NULL, id TEXT NOT NULL, effect TEXT NOT NULL, note TEXT NOT NULL, actor TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS uses_id ON uses (id);
 ";
-const COLS: &str = "seq, id, kind, title, body, status, project, host, task, source, created, tags, deleted";
+pub(crate) const COLS: &str = "seq, id, kind, title, body, status, project, host, task, source, created, tags, deleted";
 
 /// How long a write waits for the writes of other processes.
 const WAIT: Duration = Duration::from_secs(15);
@@ -173,7 +175,7 @@ impl Store {
     }
 }
 
-fn read(r: &Row) -> rusqlite::Result<Row1> {
+pub(crate) fn read(r: &Row) -> rusqlite::Result<Row1> {
     let tags: String = r.get(11)?;
     Ok(Row1 {
         seq: r.get(0)?,

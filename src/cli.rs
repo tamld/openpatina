@@ -61,22 +61,23 @@ pub enum Command {
         /// JSON file, or - for standard input
         #[arg(default_value = "-")]
         file: String,
-        /// Also write the decision as a Markdown file into this folder
+        /// Also write the decision as a Markdown file into this folder [default: `decisions` in .recall.json]
         #[arg(long, value_name = "DIR")]
         to: Option<PathBuf>,
         /// Print a filled-in example and stop
         #[arg(long)]
         example: bool,
     },
-    /// Say what a recalled decision did to your work
+    /// Say what a recalled decision did to your work, or how a choice turned out
     #[command(
         after_help = "Example:\n  recall used D-20261227-use-sqlite not_applicable \"Two machines, so its first condition fails\""
     )]
     Used {
         /// Record id of the decision
         id: String,
-        /// followed: you did what it says; changed_plan: you did something else because of it; not_applicable: a condition failed
-        #[arg(value_parser = agent_recall::decision::EFFECTS)]
+        /// followed: you did what it says; changed_plan: you did something else because of it; not_applicable: a condition
+        /// failed; worked or failed: how the choice turned out later
+        #[arg(value_parser = agent_recall::uses::EFFECTS)]
         effect: String,
         /// What you did, or which condition failed, in one sentence
         note: String,
@@ -116,7 +117,7 @@ pub enum Command {
     Status,
     /// Build the search index again from the store
     Reindex,
-    /// When to use which command, for agents
+    /// When to use which command, and what is open in this project; for agents
     Guide,
     /// Print the skill file, or install it into a skills folder
     Skill {
@@ -126,7 +127,7 @@ pub enum Command {
     },
     /// Run as an MCP server on standard input and output
     Mcp {
-        /// Print the configuration for a client and stop; nothing is changed
+        /// Print the configuration and the reminder line for a client and stop; nothing is changed
         #[arg(long, value_enum)]
         config: Option<Client>,
     },

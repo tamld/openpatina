@@ -4,12 +4,23 @@ use crate::engine::Engine;
 use crate::record::{DECISION, KNOWLEDGE, Record};
 use crate::{Result, clock};
 
-/// Fill in what the caller left out, check the rest, store it. Returns the id.
-pub fn add(e: &mut Engine, mut r: Record) -> Result<String> {
+/// Fill in what the caller left out, check the rest, store it.
+pub fn add(e: &mut Engine, mut r: Record) -> Result<Record> {
     prepare(&mut r)?;
-    let id = r.id.clone();
-    e.put(&[r])?;
-    Ok(id)
+    e.put(std::slice::from_ref(&r))?;
+    Ok(r)
+}
+
+/// What was stored and where, so that a wrong project is seen at once.
+pub fn stored(r: &Record) -> String {
+    let mut out = format!("stored {}", r.id);
+    if !r.project.is_empty() {
+        out += &format!("\nproject {}", r.project);
+    }
+    if r.kind == DECISION && !r.source.is_empty() {
+        out += &format!("\nfile {}", r.source);
+    }
+    out
 }
 
 pub fn prepare(r: &mut Record) -> Result<()> {

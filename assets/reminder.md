@@ -1,0 +1,1 @@
+Before you choose a design, tool, model or setting, ask agent-recall (`memory_ask`, or `recall ask`) with 2 to 6 keywords. Measure the conditions of every decision it returns, then report the effect with `decision_used` or `recall used`.
