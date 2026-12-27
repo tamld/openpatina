@@ -1,0 +1,35 @@
+# Interface Specification
+
+## Purpose
+Let an agent use the tool correctly on first contact, from a shell, a skill, or MCP.
+
+## Requirements
+
+### Requirement: The tool explains itself
+The system SHALL explain when to use each command without a README.
+
+#### Scenario: First contact
+- **WHEN** an agent runs `recall guide`
+- **THEN** it learns which command fits which need, how to read an answer, and what not to store
+- **AND** no data folder is created
+
+### Requirement: Errors say what to do
+The system SHALL exit with a failure code and name the next step when a command cannot be done.
+
+#### Scenario: Broken line in a batch
+- **WHEN** line 2 of a batch is not valid
+- **THEN** the error names line 2 and nothing of the batch is stored
+
+### Requirement: Decisions and knowledge are separate
+The system MUST show decisions with their conditions in one group and knowledge in another.
+
+#### Scenario: Both match
+- **WHEN** a question matches a decision and a note
+- **THEN** they are shown under different headings
+
+### Requirement: Same abilities everywhere
+The system SHALL offer asking, reading, tracing, adding, deciding and reporting use as MCP tools and as commands.
+
+#### Scenario: Agent without a shell
+- **WHEN** an agent can only use MCP
+- **THEN** it can do all six

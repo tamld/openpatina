@@ -44,7 +44,7 @@ pub fn import(engine: &mut Engine, root: &Path, project: &str) -> Result<Report>
     }
     report.changed = changed.len();
     engine.put(&changed)?;
-    for id in engine.store.ids_in(project, &format!("{}/", root.display()))? {
+    for id in engine.store.ids_from(&format!("{}{}", root.display(), std::path::MAIN_SEPARATOR))? {
         if !seen.contains(&id) {
             report.removed += usize::from(engine.store.delete(&id)?);
         }
@@ -66,7 +66,8 @@ fn walk(dir: &Path, out: &mut Vec<PathBuf>) -> Result<()> {
     for entry in std::fs::read_dir(dir)? {
         let entry = entry?;
         let (path, kind) = (entry.path(), entry.file_type()?);
-        if entry.file_name().to_string_lossy().starts_with('.') {
+        let name = entry.file_name();
+        if name.to_string_lossy().starts_with('.') || name == "node_modules" || name == "target" {
             continue;
         }
         if kind.is_dir() {
@@ -78,7 +79,14 @@ fn walk(dir: &Path, out: &mut Vec<PathBuf>) -> Result<()> {
     Ok(())
 }
 
+/// `project:relative/path.md`, but a decision file keeps its own id, the file name.
 fn id(root: &Path, file: &Path, project: &str) -> String {
+    let stem = file.file_stem().unwrap_or_default().to_string_lossy();
+    let mut parts = stem.splitn(3, '-');
+    if parts.next() == Some("D") && parts.next().is_some_and(|d| d.len() == 8 && d.bytes().all(|b| b.is_ascii_digit()))
+    {
+        return stem.into_owned();
+    }
     let relative = file.strip_prefix(root).unwrap_or(file);
     let parts: Vec<_> = relative.components().map(|c| c.as_os_str().to_string_lossy()).collect();
     format!("{project}:{}", parts.join("/"))
@@ -91,7 +99,11 @@ fn note(id: &str, project: &str, file: &Path, text: &str, names: &HashMap<String
     let title = Some(get("title")).filter(|t| !t.is_empty()).unwrap_or_else(|| stem.replace(['-', '_'], " "));
     let is_decision = head.contains_key("applies_when");
     // A decision keeps its meaning in the header, a note in its text.
-    let body = if is_decision { serde_norway::to_string(&head).unwrap_or_default() } else { format!("{}\n{body}", get("summary")) };
+    let body = if is_decision {
+        serde_norway::to_string(&head).unwrap_or_default()
+    } else {
+        format!("{}\n{body}", get("summary"))
+    };
     let mut links = Vec::new();
     for part in text.split("[[").skip(1) {
         let name = part.split("]]").next().unwrap_or("").split(['|', '#']).next().unwrap_or("").trim();
@@ -116,12 +128,13 @@ fn note(id: &str, project: &str, file: &Path, text: &str, names: &HashMap<String
         title,
         body: body.trim().into(),
         status: Some(get("epistemic_status")).filter(|s| !s.is_empty()).unwrap_or_else(|| get("status")),
-        project: project.into(),
+        project: Some(get("project")).filter(|p| is_decision && !p.is_empty()).unwrap_or_else(|| project.into()),
+        host: if is_decision { get("host") } else { String::new() },
+        task: if is_decision { get("task") } else { String::new() },
         source: file.display().to_string(),
         created: Some(get("created")).filter(|s| !s.is_empty()).unwrap_or_else(|| get("date")),
         tags,
         links,
-        ..Record::default()
     };
     (record, good)
 }

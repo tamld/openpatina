@@ -1,0 +1,281 @@
+{
+ "tools": [
+  {
+   "name": "memory_ask",
+   "description": "Search earlier decisions and knowledge. Call this BEFORE you choose a design, tool, model or configuration. It matches words, not meaning: use 2 to 6 keywords, and try other words when nothing useful comes back. DECISIONS are valid only while every applies_when condition holds.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "words": {
+      "type": "string",
+      "description": "2 to 6 keywords"
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50,
+      "description": "Number of records, default 5"
+     },
+     "project": {
+      "type": "string",
+      "description": "Only this project"
+     },
+     "host": {
+      "type": "string",
+      "description": "Only this machine"
+     },
+     "task": {
+      "type": "string",
+      "description": "Only this kind of task"
+     },
+     "kind": {
+      "type": "string",
+      "description": "decision, knowledge, or another kind"
+     },
+     "status": {
+      "type": "string",
+      "description": "For example active"
+     }
+    },
+    "required": [
+     "words"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "memory_get",
+   "description": "Full text of one record.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Record id from memory_ask"
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "memory_trace",
+   "description": "Follow links from a record: what it rests on, or with back=true what rests on it, for example a newer decision.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "back": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "memory_add",
+   "description": "Store one fact worth keeping. Not for choices (use decision_record), secrets, or what code and Git already show.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "title": {
+      "type": "string"
+     },
+     "body": {
+      "type": "string"
+     },
+     "kind": {
+      "type": "string",
+      "description": "Default knowledge"
+     },
+     "project": {
+      "type": "string"
+     },
+     "host": {
+      "type": "string"
+     },
+     "task": {
+      "type": "string"
+     },
+     "source": {
+      "type": "string",
+      "description": "File, URL or command that shows it"
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "required": [
+     "title",
+     "body"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "decision_record",
+   "description": "Store a choice between options right after you made it, with the conditions under which it holds and what it gives up.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "title": {
+      "type": "string"
+     },
+     "choice": {
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "trade_off": {
+      "type": "string",
+      "description": "What this choice costs or gives up"
+     },
+     "applies_when": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Conditions that must hold; if one fails, decide again"
+     },
+     "rejected": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+       "type": "object",
+       "properties": {
+        "option": {
+         "type": "string"
+        },
+        "why_not": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "option",
+        "why_not"
+       ]
+      }
+     },
+     "evidence": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "file:, command:, a URL, or 'owner: <date>, <what the owner said>'"
+     },
+     "decided_by": {
+      "type": "string",
+      "enum": [
+       "owner",
+       "agent"
+      ]
+     },
+     "project": {
+      "type": "string"
+     },
+     "host": {
+      "type": "string"
+     },
+     "task": {
+      "type": "string"
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "review_by": {
+      "type": "string",
+      "description": "YYYY-MM-DD"
+     },
+     "supersedes": {
+      "type": "string",
+      "description": "id of the decision this one replaces"
+     }
+    },
+    "required": [
+     "title",
+     "choice",
+     "reason",
+     "trade_off",
+     "applies_when",
+     "rejected",
+     "evidence",
+     "decided_by"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "decision_used",
+   "description": "Say what a recalled decision did to your work, also when its conditions did not hold.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "effect": {
+      "type": "string",
+      "enum": [
+       "followed",
+       "changed_plan",
+       "not_applicable"
+      ]
+     },
+     "note": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "effect",
+     "note"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  }
+ ]
+}

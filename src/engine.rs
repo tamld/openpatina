@@ -9,9 +9,10 @@ use std::path::Path;
 use std::time::{Duration, Instant};
 
 use crate::Result;
-use crate::index::{Search, terms};
+use crate::index::{self, Search};
 use crate::record::{Record, Scope};
 use crate::store::Store;
+use crate::words::terms;
 
 /// Unindexed records that every read may look through by itself.
 const TAIL: i64 = 256;
@@ -32,8 +33,9 @@ pub struct Answer {
 
 impl Engine {
     pub fn open(dir: &Path) -> Result<Self> {
-        std::fs::create_dir_all(dir)?;
-        Ok(Self { store: Store::open(&dir.join("records.sqlite"))?, search: Search::open(&dir.join("index"))? })
+        private_folder(dir)?;
+        let store = Store::open(&dir.join("records.sqlite"))?;
+        Ok(Self { store, search: Search::open(&dir.join(index::FOLDER))? })
     }
 
     /// Store records. They can be found as soon as this returns.
@@ -88,4 +90,14 @@ impl Engine {
         hits.truncate(limit);
         Ok(Answer { hits: hits.into_iter().map(|(_, score, r)| (score, r)).collect(), behind: from - position })
     }
+}
+
+/// Records may hold internal details, so other users of the machine get no access.
+fn private_folder(dir: &Path) -> Result<()> {
+    if !dir.exists() {
+        std::fs::create_dir_all(dir)?;
+        #[cfg(unix)]
+        std::fs::set_permissions(dir, std::os::unix::fs::PermissionsExt::from_mode(0o700))?;
+    }
+    Ok(())
 }

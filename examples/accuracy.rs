@@ -13,7 +13,7 @@ fn main() -> Result<()> {
     for line in std::fs::read_to_string(&a[2])?.lines() {
         let Some((q, want)) = line.split_once('\t') else { continue };
         let hits = e.ask(q, &Scope::default(), 10)?.hits;
-        let at = hits.iter().position(|(_, r)| r.id.ends_with(want));
+        let at = hits.iter().position(|(_, r)| r.source.ends_with(want) || r.id.ends_with(want));
         n += 1.0;
         first += f64::from(at == Some(0));
         five += f64::from(at.is_some_and(|i| i < 5));

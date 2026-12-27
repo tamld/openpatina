@@ -1,9 +1,10 @@
 //! Load simulation with real processes, one per agent session.
 //!
 //!   load seed <dir> <records>
-//!   load run  <dir> <sessions> <seconds> <write percent> [kill]
+//!   load run  <dir> <sessions> <seconds> <write percent> [pause ms] [kill]
 //!
 //! Text is synthetic with a natural word distribution (few common, many rare words).
+//! `pause` is the average time a session waits between two operations, 0 for none.
 //! `kill` stops half of the sessions without warning, to test for lost data.
 
 use std::io::{BufRead, BufReader, Write};
@@ -61,8 +62,8 @@ fn main() -> Result<()> {
     let dir = Path::new(a.get(1).ok_or("usage: load seed|run <dir> ...")?);
     match a[0].as_str() {
         "seed" => seed(dir, num(2)),
-        "run" => run(dir, num(2), num(3), num(4), a.get(5).is_some()),
-        "worker" => worker(dir, num(2), num(3), num(4)),
+        "run" => run(dir, num(2), num(3), num(4), num(5), a.get(6).is_some()),
+        "worker" => worker(dir, num(2), num(3), num(4), num(5)),
         other => Err(format!("unknown command: {other}").into()),
     }
 }
@@ -85,7 +86,7 @@ fn seed(dir: &Path, n: u64) -> Result<()> {
 }
 
 /// One session. Prints `kind micros [id]` per operation, `lost` for an own write it cannot find.
-fn worker(dir: &Path, no: u64, seconds: u64, write_pct: u64) -> Result<()> {
+fn worker(dir: &Path, no: u64, seconds: u64, write_pct: u64, pause: u64) -> Result<()> {
     let t = Instant::now();
     let mut e = Engine::open(dir)?;
     let mut out = std::io::stdout().lock();
@@ -95,6 +96,7 @@ fn worker(dir: &Path, no: u64, seconds: u64, write_pct: u64) -> Result<()> {
     let (start, mut i) = (Instant::now(), 0);
     while start.elapsed() < Duration::from_secs(seconds) {
         i += 1;
+        std::thread::sleep(Duration::from_micros(rng.next() % (pause * 2000 + 1)));
         if rng.next() % 100 < write_pct {
             let mut r = rng.record(format!("w-{run}-{i}"));
             let mark = format!("mark{run}x{i}");
@@ -126,14 +128,15 @@ fn worker(dir: &Path, no: u64, seconds: u64, write_pct: u64) -> Result<()> {
     Ok(())
 }
 
-fn run(dir: &Path, sessions: u64, seconds: u64, write_pct: u64, kill: bool) -> Result<()> {
+fn run(dir: &Path, sessions: u64, seconds: u64, write_pct: u64, pause: u64, kill: bool) -> Result<()> {
     let before = Engine::open(dir)?.store.count()?;
     let exe = std::env::current_exe()?;
     let mut readers = Vec::new();
     for no in 0..sessions {
         let mut child = Command::new(&exe)
-            .arg("worker").arg(dir)
-            .args([no, seconds, write_pct].map(|n| n.to_string()))
+            .arg("worker")
+            .arg(dir)
+            .args([no, seconds, write_pct, pause].map(|n| n.to_string()))
             .stdout(Stdio::piped())
             .spawn()?;
         let out = child.stdout.take().ok_or("no stdout")?;
@@ -156,17 +159,31 @@ fn run(dir: &Path, sessions: u64, seconds: u64, write_pct: u64, kill: bool) -> R
         lines.extend(l);
         killed += u64::from(k.unwrap_or(false));
     }
-    println!("sessions={sessions} seconds={seconds} write_pct={write_pct} killed={killed} records_before={before}");
+    println!(
+        "sessions={sessions} seconds={seconds} write_pct={write_pct} pause_ms={pause} killed={killed} records_before={before}"
+    );
     for kind in ["open", "rare", "broad", "scoped", "write", "own"] {
-        let mut v: Vec<u64> = lines.iter().filter_map(|l| {
-            let mut p = l.split(' ');
-            (p.next() == Some(kind)).then(|| p.next()?.parse().ok()).flatten()
-        }).collect();
-        if v.is_empty() { continue; }
+        let mut v: Vec<u64> = lines
+            .iter()
+            .filter_map(|l| {
+                let mut p = l.split(' ');
+                (p.next() == Some(kind)).then(|| p.next()?.parse().ok()).flatten()
+            })
+            .collect();
+        if v.is_empty() {
+            continue;
+        }
         v.sort_unstable();
         let at = |p: usize| v[(v.len() * p / 100).min(v.len() - 1)] as f64 / 1000.0;
-        println!("{kind:<7} n={:<7} per_s={:<7} p50={:<8.2} p95={:<8.2} p99={:<8.2} max={:.2} ms",
-            v.len(), v.len() as u64 / seconds, at(50), at(95), at(99), at(100));
+        println!(
+            "{kind:<7} n={:<7} per_s={:<7} p50={:<8.2} p95={:<8.2} p99={:<8.2} max={:.2} ms",
+            v.len(),
+            v.len() as u64 / seconds,
+            at(50),
+            at(95),
+            at(99),
+            at(100)
+        );
     }
     let count = |k: &str| lines.iter().filter(|l| l.starts_with(k)).count();
     let e = Engine::open(dir)?;
@@ -175,11 +192,19 @@ fn run(dir: &Path, sessions: u64, seconds: u64, write_pct: u64, kill: bool) -> R
     let (mut missing, mut unfound, mut n) = (0, 0, 0);
     for id in lines.iter().filter(|l| l.starts_with("write ")).filter_map(|l| l.split(' ').nth(2)) {
         n += 1;
-        if e.store.by_id(id)?.is_none() { missing += 1; continue; }
+        if e.store.by_id(id)?.is_none() {
+            missing += 1;
+            continue;
+        }
         let mark = id.replacen("w-", "mark", 1).replacen('-', "x", 1);
-        if !e.ask(&mark, &Scope::default(), 5)?.hits.iter().any(|(_, r)| r.id == id) { unfound += 1; }
+        if !e.ask(&mark, &Scope::default(), 5)?.hits.iter().any(|(_, r)| r.id == id) {
+            unfound += 1;
+        }
     }
-    println!("own_write_not_found_at_once={} | after: confirmed={n} missing={missing} not_searchable={unfound} behind={behind} check_s={:.1}",
-        count("lost "), t.elapsed().as_secs_f64());
+    println!(
+        "own_write_not_found_at_once={} | after: confirmed={n} missing={missing} not_searchable={unfound} behind={behind} check_s={:.1}",
+        count("lost "),
+        t.elapsed().as_secs_f64()
+    );
     Ok(())
 }

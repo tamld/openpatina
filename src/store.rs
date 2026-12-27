@@ -4,9 +4,9 @@
 //! `seq` it has seen, so it can always catch up and can be rebuilt from zero.
 
 use std::path::Path;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
-use rusqlite::{Connection, OptionalExtension, Row, TransactionBehavior, params};
+use rusqlite::{Connection, ErrorCode, OptionalExtension, Row, TransactionBehavior, params};
 
 use crate::Result;
 use crate::record::{Link, Record};
@@ -25,12 +25,15 @@ CREATE TABLE IF NOT EXISTS links (
   PRIMARY KEY (src, rel, dst)
 ) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS links_dst ON links (dst);
-CREATE INDEX IF NOT EXISTS records_project ON records (project);
+CREATE TABLE IF NOT EXISTS uses (day TEXT NOT NULL, id TEXT NOT NULL, effect TEXT NOT NULL, note TEXT NOT NULL, actor TEXT NOT NULL);
 ";
 const COLS: &str = "seq, id, kind, title, body, status, project, host, task, source, created, tags, deleted";
 
+/// How long a write waits for the writes of other processes.
+const WAIT: Duration = Duration::from_secs(15);
+
 pub struct Store {
-    db: Connection,
+    pub(crate) db: Connection,
 }
 
 /// A stored row, as the index reads it.
@@ -40,20 +43,20 @@ pub struct Row1 {
     pub record: Record,
 }
 
-/// One step of a trace: `depth` links away from the start.
-#[derive(Debug, PartialEq, Eq)]
-pub struct Step {
-    pub depth: i64,
-    pub from: String,
-    pub rel: String,
-    pub to: String,
-}
-
 impl Store {
     pub fn open(path: &Path) -> Result<Self> {
         let db = Connection::open(path)?;
-        db.busy_timeout(Duration::from_secs(15))?;
-        db.pragma_update(None, "journal_mode", "WAL")?;
+        db.busy_timeout(WAIT)?;
+        // On first use several processes may switch the mode at once. SQLite does not
+        // wait in that case, it fails, so we do the waiting.
+        let start = Instant::now();
+        while let Err(e) = db.pragma_update(None, "journal_mode", "WAL") {
+            let busy = matches!(e.sqlite_error_code(), Some(ErrorCode::DatabaseBusy | ErrorCode::DatabaseLocked));
+            if !busy || start.elapsed() > WAIT {
+                return Err(e.into());
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
         // FULL: a confirmed write survives a power cut, not only a crash.
         db.pragma_update(None, "synchronous", "FULL")?;
         db.execute_batch(SCHEMA)?;
@@ -73,8 +76,17 @@ impl Store {
             let mut link = tx.prepare_cached("INSERT OR IGNORE INTO links VALUES (?1,?2,?3)")?;
             for r in records {
                 ins.execute(params![
-                    r.id, r.kind, r.title, r.body, r.status, r.project, r.host, r.task, r.source,
-                    r.created, r.tags.join("\n")
+                    r.id,
+                    r.kind,
+                    r.title,
+                    r.body,
+                    r.status,
+                    r.project,
+                    r.host,
+                    r.task,
+                    r.source,
+                    r.created,
+                    r.tags.join("\n")
                 ])?;
                 unlink.execute([&r.id])?;
                 for l in &r.links {
@@ -109,11 +121,21 @@ impl Store {
         Ok(self.db.query_row("SELECT count(*) FROM records WHERE deleted = 0", [], |r| r.get(0))?)
     }
 
-    /// Ids of a project whose source starts with `prefix`.
-    pub fn ids_in(&self, project: &str, prefix: &str) -> Result<Vec<String>> {
-        let sql = "SELECT id FROM records WHERE project = ?1 AND deleted = 0 AND substr(source, 1, length(?2)) = ?2";
+    pub fn log_use(&self, day: &str, id: &str, effect: &str, note: &str, actor: &str) -> Result<()> {
+        self.db.execute("INSERT INTO uses VALUES (?1,?2,?3,?4,?5)", [day, id, effect, note, actor])?;
+        Ok(())
+    }
+
+    /// How often recalled records changed or guided work.
+    pub fn use_count(&self) -> Result<i64> {
+        Ok(self.db.query_row("SELECT count(*) FROM uses", [], |r| r.get(0))?)
+    }
+
+    /// Ids of the records that came from files whose path starts with `prefix`.
+    pub fn ids_from(&self, prefix: &str) -> Result<Vec<String>> {
+        let sql = "SELECT id FROM records WHERE deleted = 0 AND substr(source, 1, length(?1)) = ?1";
         let mut st = self.db.prepare_cached(sql)?;
-        Ok(st.query_map([project, prefix], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?)
+        Ok(st.query_map([prefix], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?)
     }
 
     /// Call `f` for every row after `seq`, in order.
@@ -144,24 +166,6 @@ impl Store {
             .collect::<rusqlite::Result<_>>()?;
         Ok(Some(rec))
     }
-
-    /// Follow links from `id`: forward to what it rests on, or back to what rests on it.
-    pub fn trace(&self, id: &str, back: bool, max_depth: i64) -> Result<Vec<Step>> {
-        let (near, far) = if back { ("dst", "src") } else { ("src", "dst") };
-        let sql = format!(
-            "WITH RECURSIVE t(depth, src, rel, dst, node) AS (
-               SELECT 1, src, rel, dst, {far} FROM links WHERE {near} = ?1
-               UNION
-               SELECT t.depth + 1, l.src, l.rel, l.dst, l.{far}
-               FROM t JOIN links l ON l.{near} = t.node WHERE t.depth < ?2
-             ) SELECT min(depth), src, rel, dst FROM t GROUP BY src, rel, dst ORDER BY 1, 2, 3, 4"
-        );
-        let mut st = self.db.prepare_cached(&sql)?;
-        let steps = st.query_map(params![id, max_depth], |r| {
-            Ok(Step { depth: r.get(0)?, from: r.get(1)?, rel: r.get(2)?, to: r.get(3)? })
-        })?;
-        Ok(steps.collect::<rusqlite::Result<_>>()?)
-    }
 }
 
 fn read(r: &Row) -> rusqlite::Result<Row1> {
@@ -170,8 +174,16 @@ fn read(r: &Row) -> rusqlite::Result<Row1> {
         seq: r.get(0)?,
         deleted: r.get(12)?,
         record: Record {
-            id: r.get(1)?, kind: r.get(2)?, title: r.get(3)?, body: r.get(4)?, status: r.get(5)?,
-            project: r.get(6)?, host: r.get(7)?, task: r.get(8)?, source: r.get(9)?, created: r.get(10)?,
+            id: r.get(1)?,
+            kind: r.get(2)?,
+            title: r.get(3)?,
+            body: r.get(4)?,
+            status: r.get(5)?,
+            project: r.get(6)?,
+            host: r.get(7)?,
+            task: r.get(8)?,
+            source: r.get(9)?,
+            created: r.get(10)?,
             tags: tags.lines().map(str::to_owned).collect(),
             links: Vec::new(),
         },

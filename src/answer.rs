@@ -3,9 +3,9 @@
 
 use std::fmt::Write;
 
-use crate::Result;
 use crate::engine::Answer;
 use crate::record::{DECISION, Record};
+use crate::trace::Step;
 
 const PREVIEW: usize = 280;
 
@@ -34,12 +34,22 @@ pub fn text(a: &Answer) -> String {
     out
 }
 
-pub fn json(a: &Answer) -> Result<String> {
+pub fn json(a: &Answer) -> serde_json::Value {
     let hits: Vec<_> = a.hits.iter().map(|(score, r)| serde_json::json!({"score": score, "record": r})).collect();
-    Ok(serde_json::json!({"behind": a.behind, "hits": hits}).to_string())
+    serde_json::json!({"behind": a.behind, "hits": hits})
+}
+
+pub fn trace(steps: &[Step]) -> String {
+    if steps.is_empty() {
+        return "No links.\n".into();
+    }
+    steps.iter().map(|s| format!("{}{} -{}-> {}\n", "  ".repeat(s.depth as usize - 1), s.from, s.rel, s.to)).collect()
 }
 
 fn notes(r: &Record) -> String {
+    if r.status == "superseded" {
+        return " (SUPERSEDED - do not follow; `trace --back` shows the newer decision)".into();
+    }
     let parts: Vec<&str> = [r.status.as_str(), &r.created].into_iter().filter(|s| !s.is_empty()).collect();
     if parts.is_empty() { String::new() } else { format!(" ({})", parts.join(", ")) }
 }

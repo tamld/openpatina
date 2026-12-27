@@ -1,48 +1,34 @@
 //! Scores records that are stored but not indexed yet, with the statistics of
 //! the index, so that both kinds of hits can be ranked in one list.
 
-use std::collections::HashMap;
-
 use tantivy::Searcher;
 use tantivy::query::Bm25StatisticsProvider;
 use tantivy::schema::{Field, Term};
 
 use crate::Result;
-use crate::index::analyze;
+use crate::index::full_text;
 use crate::record::{Record, Scope};
+use crate::words::analyze;
 
 const K1: f32 = 1.2;
 const B: f32 = 0.75;
 
-/// One query word in one field: its weight, and the average length of that field.
-struct Weight {
-    word: usize,
-    field: usize,
-    idf: f32,
-}
-
 pub struct TailScorer {
-    words: Vec<String>,
-    weights: Vec<Weight>,
-    average: [f32; 3],
-    boosts: [f32; 3],
+    /// Query words with their weight: rare words count more.
+    words: Vec<(String, f32)>,
+    average_length: f32,
 }
 
 impl TailScorer {
-    /// `fields` are title, tags and body with their boosts.
-    pub fn new(searcher: &Searcher, words: Vec<String>, fields: [(Field, f32); 3]) -> Result<Self> {
-        let docs = searcher.total_num_docs()?;
-        let mut average = [0.0; 3];
-        let mut weights = Vec::new();
-        for (i, (field, _)) in fields.iter().enumerate() {
-            average[i] = searcher.total_num_tokens(*field)? as f32 / docs.max(1) as f32;
-            for (word, text) in words.iter().enumerate() {
-                let with = searcher.doc_freq(&Term::from_field_text(*field, text))? as f32;
-                let idf = (1.0 + (docs as f32 - with + 0.5).max(0.5) / (with + 0.5)).ln();
-                weights.push(Weight { word, field: i, idf });
-            }
-        }
-        Ok(Self { words, weights, average, boosts: fields.map(|f| f.1) })
+    pub fn new(searcher: &Searcher, words: Vec<String>, field: Field) -> Result<Self> {
+        let docs = searcher.total_num_docs()? as f32;
+        let average_length = searcher.total_num_tokens(field)? as f32 / docs.max(1.0);
+        let weigh = |word: String| {
+            let with = searcher.doc_freq(&Term::from_field_text(field, &word))? as f32;
+            let idf = (1.0 + (docs - with + 0.5).max(0.5) / (with + 0.5)).ln();
+            Ok((word, idf))
+        };
+        Ok(Self { words: words.into_iter().map(weigh).collect::<Result<_>>()?, average_length })
     }
 
     /// BM25 score, or `None` when no word matches or the record is out of scope.
@@ -50,25 +36,17 @@ impl TailScorer {
         if !in_scope(r, scope) {
             return None;
         }
-        let mut length = [0f32; 3];
-        let mut found: HashMap<(usize, usize), f32> = HashMap::new();
-        for (field, text) in [r.title.as_str(), &r.tags.join(" "), &r.body].into_iter().enumerate() {
-            analyze(text, |token| {
-                length[field] += 1.0;
-                if let Some(word) = self.words.iter().position(|w| w == token) {
-                    *found.entry((word, field)).or_default() += 1.0;
-                }
-            });
-        }
-        let score: f32 = self
-            .weights
-            .iter()
-            .filter_map(|w| {
-                let tf = *found.get(&(w.word, w.field))?;
-                let relative = if self.average[w.field] > 0.0 { length[w.field] / self.average[w.field] } else { 1.0 };
-                Some(self.boosts[w.field] * w.idf * tf * (K1 + 1.0) / (tf + K1 * (1.0 - B + B * relative)))
-            })
-            .sum();
+        let mut length = 0.0;
+        let mut found = vec![0f32; self.words.len()];
+        analyze(&full_text(r), |token| {
+            length += 1.0;
+            if let Some(i) = self.words.iter().position(|(w, _)| w == token) {
+                found[i] += 1.0;
+            }
+        });
+        let relative = if self.average_length > 0.0 { length / self.average_length } else { 1.0 };
+        let norm = K1 * (1.0 - B + B * relative);
+        let score: f32 = found.iter().zip(&self.words).map(|(tf, (_, idf))| idf * tf * (K1 + 1.0) / (tf + norm)).sum();
         (score > 0.0).then_some(score)
     }
 }
