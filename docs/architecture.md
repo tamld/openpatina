@@ -13,6 +13,7 @@
 | `record` | The one data type: text, scope (project, host, task), links |
 | `store` | SQLite in WAL mode. Each write gets a growing number, `seq` |
 | `index` | Tantivy. Saves the last indexed `seq` inside its own commit |
+| `folder` | The index folder: read-only use, and patience with Windows, which refuses to replace open files |
 | `tail` | Scores records that are newer than the index |
 | `engine` | Joins the three: `put`, `ask`, `refresh` |
 | `decision`, `facts` | Rules for what may be stored |

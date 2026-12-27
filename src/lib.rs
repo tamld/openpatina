@@ -5,6 +5,7 @@ pub mod clock;
 pub mod decision;
 pub mod engine;
 pub mod facts;
+pub mod folder;
 pub mod home;
 pub mod import;
 pub mod index;
