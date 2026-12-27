@@ -19,6 +19,8 @@ One check is required to merge: **CI Gate**. It is green only when every job it 
 | `test` | for code | Format, clippy, tests, the oldest supported Rust, our own decisions through `recall`, and a load test in which half of the sessions are killed |
 | `build` | for release files | Packs for five systems, unpacks, installs, and tries to install broken files |
 
+Measured 2026-12-28 for one pull request with everything: 12 minutes, of which Windows takes the longest. A change of text only skips `test` and `build`.
+
 ## Rules
 
 - **The same command here and there.** CI calls `scripts/`, so a failure can be repeated on your machine.
