@@ -74,10 +74,12 @@ pub fn used(e: &Engine, id: &str, effect: &str, note: &str, actor: &str) -> Resu
 
 /// Take over results from the file of a decision that this store does not know yet.
 pub fn restore(store: &Store, id: &str, text: &str) -> Result<()> {
-    let known = store.history(id)?;
+    let mut known = store.history(id)?;
     for event in text.lines().skip_while(|l| *l != HEADING).filter_map(parse) {
-        if !known.contains(&event) {
-            store.log_use(id, &event)?;
+        // The same thing can happen twice on one day, so each known event answers for one line only.
+        match known.iter().position(|k| *k == event) {
+            Some(at) => drop(known.swap_remove(at)),
+            None => store.log_use(id, &event)?,
         }
     }
     Ok(())

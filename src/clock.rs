@@ -26,7 +26,16 @@ pub fn is_date(s: &str) -> bool {
         && num(1, 2)
         && num(2, 2)
         && (1..=12).contains(&p[1].parse().unwrap_or(0))
-        && (1..=31).contains(&p[2].parse().unwrap_or(0))
+        && (1..=days_in(p[0].parse().unwrap_or(0), p[1].parse().unwrap_or(0))).contains(&p[2].parse().unwrap_or(0))
+}
+
+fn days_in(year: u32, month: u32) -> u32 {
+    match month {
+        4 | 6 | 9 | 11 => 30,
+        2 if year.is_multiple_of(4) && (!year.is_multiple_of(100) || year.is_multiple_of(400)) => 29,
+        2 => 28,
+        _ => 31,
+    }
 }
 
 #[cfg(test)]
@@ -39,5 +48,6 @@ mod tests {
         assert_eq!(date_of(11_016), "2000-02-29");
         assert_eq!(date_of(20_814), "2026-12-27");
         assert!(is_date("2026-12-27") && !is_date("2026-13-01") && !is_date("27/12/2026") && !is_date("2026-1-1"));
+        assert!(is_date("2028-02-29") && !is_date("2027-02-29") && !is_date("2100-02-29") && !is_date("2026-04-31"));
     }
 }

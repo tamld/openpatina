@@ -34,6 +34,18 @@ The system SHALL give the same decision, status and links when its Markdown file
 - **THEN** active and superseded decisions are the same as before
 - **AND** results that were reported as `worked` or `failed` are there too
 
+### Requirement: Import takes nothing over
+The system SHALL keep a stored record when an imported folder brings the same id from another place, and SHALL name each id it did not import.
+
+#### Scenario: Strange repository with a known id
+- **WHEN** a folder contains a decision whose id is already stored from another file that still exists, or from no file
+- **THEN** the stored decision, its status and its results do not change
+- **AND** a later import of that folder does not remove it
+
+#### Scenario: Moved repository
+- **WHEN** the earlier file no longer exists
+- **THEN** the record follows the file in the imported folder
+
 ### Requirement: Results come back
 The system SHALL show how a decision was used and how it turned out whenever the decision is found.
 

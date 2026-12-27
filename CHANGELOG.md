@@ -5,10 +5,21 @@ First public release, under a new name: agent-recall is now OpenPatina, because 
 
 **When you come from an earlier version:** the data folder, the skill and the MCP server are now called `openpatina`. Rename the folder `agent-recall` in your data folder, or set `RECALL_HOME` to it.
 
-
 - Files for macOS (one for Apple silicon and Intel), Linux and Windows (x86-64 and ARM64 each). Nothing has to be installed first.
 - `checksums.txt` for all files, signed; build attestation and list of parts (SBOM).
-- Installers for a shell and for PowerShell that refuse a wrong checksum.
+- Installers for a shell and for PowerShell that refuse a wrong checksum. A failed update leaves the working program in place.
+
+**Fixed,** most of it found by letting other models attack the code before the release:
+
+- `import` of another repository could replace or remove a decision with the same id. The stored one now stays, and the output names what was not imported. Facts that only name a file as their source are no longer removed either.
+- `add` could replace a decision, or a fact of the same day with the same title.
+- A decision whose header was written by hand could come back as active after it was replaced.
+- `import` lost `coexists_with` links and the second of two equal results.
+- `guide` says when a project has decision files that are not in the memory yet, for example after a clone.
+- A review date in a prepared file could put control characters and false lines into an answer.
+- The MCP server ended at a line that was not valid text.
+- The printed setup was unsafe when the path of the program contained `$` or a backtick.
+- A read-only data folder given as a relative path was not found. A record could be read with the links of its next version.
 
 ## 0.2.0 - 2026-12-27
 The memory loop: record, reuse, change.

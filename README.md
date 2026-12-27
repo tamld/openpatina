@@ -72,7 +72,7 @@ recall decide decision.json
 recall ask queue
 ```
 
-**3. Connect your agent.** These print the setup; you decide what goes into your settings.
+**3. Connect your agent.** The first two only print the setup; you decide what goes into your settings. The third writes one file, `openpatina/SKILL.md`, into the folder you name.
 
 ```sh
 recall hook --config claude        # puts a matching decision in front of a request, at most two

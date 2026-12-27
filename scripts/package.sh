@@ -32,6 +32,9 @@ case "$os" in
         ;;
 esac
 cp README.md LICENSE CHANGELOG.md "dist/$name/"
+python="$(command -v python3 || command -v python)"
+# shellcheck disable=SC2086 # one word for each target
+PYTHONIOENCODING=utf-8 "$python" scripts/licenses.py $targets > "dist/$name/LICENSES-OF-PARTS.txt"
 cd "dist/$name"
 if [ "$os" = windows ]; then
     powershell -NoProfile -Command "Compress-Archive -Path * -DestinationPath ../$name.zip"

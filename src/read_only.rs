@@ -24,7 +24,7 @@ pub fn sqlite(file: &Path) -> Result<Connection> {
     // SQLite needs its shared files to read a store in use. Without them nobody has the store
     // open, everything is in the main file, and it is safe to read that file alone.
     let mode = if Path::new(&wal).exists() { "mode=ro" } else { "immutable=1" };
-    let mut path = file.display().to_string().replace('\\', "/");
+    let mut path = std::path::absolute(file)?.display().to_string().replace('\\', "/");
     for (from, to) in [("%", "%25"), ("?", "%3f"), ("#", "%23")] {
         path = path.replace(from, to);
     }

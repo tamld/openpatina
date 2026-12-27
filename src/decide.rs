@@ -91,19 +91,37 @@ pub fn record(e: &mut Engine, d: &Decision, folder: Option<&Path>) -> Result<Rec
     };
     let mut changes = vec![new.clone()];
     if let Some(mut old) = old {
-        let retire = |text: &str| {
-            let state = format!("status: superseded\nsuperseded_by: {id}\nsuperseded_reason: {}", d.supersedes_reason);
-            text.replacen("status: active", &state, 1)
-        };
+        let state = format!("status: superseded\nsuperseded_by: {id}\nsuperseded_reason: {}\n", d.supersedes_reason);
         if Path::new(&old.source).is_file() {
-            replace_file(Path::new(&old.source), &retire(&std::fs::read_to_string(&old.source)?))?;
+            replace_file(Path::new(&old.source), &retire(&std::fs::read_to_string(&old.source)?, &state))?;
         }
-        old.body = retire(&old.body);
+        old.body = retire(&old.body, &state);
         old.status = "superseded".into();
         changes.push(old);
     }
     e.put(&changes)?;
     Ok(new)
+}
+
+/// Puts `state` where the header says `status`, however that is written, or at the end of the header.
+fn retire(text: &str, state: &str) -> String {
+    let fenced = text.starts_with("---");
+    let (mut out, mut done) = (String::new(), false);
+    for (n, line) in text.split_inclusive('\n').enumerate() {
+        let end = fenced && n > 0 && line.starts_with("---");
+        if !done && (end || line.starts_with("status:")) {
+            out.push_str(state);
+            done = true;
+            if !end {
+                continue;
+            }
+        }
+        out.push_str(line);
+    }
+    if !done {
+        out = format!("{}\n{state}", out.trim_end());
+    }
+    out
 }
 
 /// A reader sees the old file or the new one, never half of it.

@@ -14,16 +14,48 @@ const SHOWN: usize = 3;
 /// Never creates a data folder: asking for instructions must not change anything.
 pub fn at(dir: &Path, here: Option<&Project>) -> Result<String> {
     let Some(project) = here else { return Ok(String::new()) };
-    if !dir.join("records.sqlite").exists() {
-        return Ok(start(&project.name));
-    }
-    brief(&Engine::open(dir)?, &project.name)
+    let e = if dir.join("records.sqlite").exists() { Some(Engine::open(dir)?) } else { None };
+    let waiting = waiting(e.as_ref(), project)?;
+    let brief = match &e {
+        Some(e) => brief(e, &project.name)?,
+        None => String::new(),
+    };
+    Ok(match (brief.is_empty(), waiting.is_empty()) {
+        (true, true) => start(&project.name),
+        (true, false) => format!("THIS PROJECT\n  {}: no decisions in the memory yet.\n{waiting}", project.name),
+        _ => brief + &waiting,
+    })
 }
 
-pub fn brief(e: &Engine, project: &str) -> Result<String> {
+/// Decision files that came with the repository, for example with a clone, and were never imported.
+/// Not done by itself: the files of a strange repository should be read first.
+fn waiting(e: Option<&Engine>, project: &Project) -> Result<String> {
+    let Some(folder) = &project.decisions else { return Ok(String::new()) };
+    let mut new = 0;
+    for file in std::fs::read_dir(folder).into_iter().flatten().flatten() {
+        let name = file.file_name().to_string_lossy().into_owned();
+        let Some(id) = name.strip_suffix(".md").filter(|id| id.starts_with("D-")) else { continue };
+        new += usize::from(match e {
+            Some(e) => e.store.by_id(id)?.is_none(),
+            None => true,
+        });
+    }
+    if new == 0 {
+        return Ok(String::new());
+    }
+    let path = folder.strip_prefix(&project.root).unwrap_or(folder).display();
+    Ok(format!(
+        "  {new} decision file{} in {path} not in the memory. If you trust this repository, run in its top folder:\n    \
+         recall import {path} --project {}\n",
+        if new == 1 { " is" } else { "s are" },
+        project.name
+    ))
+}
+
+fn brief(e: &Engine, project: &str) -> Result<String> {
     let all = e.store.decisions(project)?;
     if all.is_empty() {
-        return Ok(start(project));
+        return Ok(String::new());
     }
     let today = clock::today();
     let (mut active, mut overdue, mut failed) = (0, Vec::new(), Vec::new());

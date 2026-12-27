@@ -39,6 +39,11 @@ pub struct Link {
     pub to: String,
 }
 
+/// Tags are stored one per line, so each must be one line with something in it.
+pub fn clean_tags(tags: &[String]) -> Vec<String> {
+    tags.iter().map(|t| t.split_whitespace().collect::<Vec<_>>().join(" ")).filter(|t| !t.is_empty()).collect()
+}
+
 /// Limits a search to one context. Empty fields do not limit.
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(default)]

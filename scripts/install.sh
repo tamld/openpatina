@@ -45,9 +45,13 @@ main() {
 
     tar -xzf "$dir/$file" -C "$dir"
     [ -s "$dir/recall" ] || stop "no program in $file; nothing installed"
-    mkdir -p "$to"
+    "$dir/recall" --version >/dev/null || stop "the program does not run on this system; nothing installed"
     # A new file, not an overwrite: running sessions keep the old program.
-    cp "$dir/recall" "$to/.recall.new" && chmod 755 "$to/.recall.new" && mv -f "$to/.recall.new" "$to/recall"
+    mkdir -p "$to" || stop "cannot create $to"
+    if ! { cp "$dir/recall" "$to/.recall.new" && chmod 755 "$to/.recall.new" && mv -f "$to/.recall.new" "$to/recall"; }; then
+        rm -f "$to/.recall.new"
+        stop "cannot write to $to; nothing installed"
+    fi
     echo "installed $("$to/recall" --version) in $to"
     case ":$PATH:" in *":$to:"*) ;; *) echo "note: $to is not in PATH" ;; esac
     echo "next: recall guide"

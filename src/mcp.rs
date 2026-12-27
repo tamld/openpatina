@@ -38,12 +38,13 @@ struct Session<'a> {
 pub fn serve(e: &mut Engine, dir: &Path, here: Option<&Project>) -> Result<()> {
     let mut out = std::io::stdout().lock();
     let mut session = Session { e, dir, here, actor: "mcp".into() };
-    for line in std::io::stdin().lock().lines() {
+    // Bytes, not text: one bad line gets an error, it must not end the session.
+    for line in std::io::stdin().lock().split(b'\n') {
         let line = line?;
-        if line.trim().is_empty() {
+        if line.trim_ascii().is_empty() {
             continue;
         }
-        let reply = match serde_json::from_str::<Value>(&line) {
+        let reply = match serde_json::from_slice::<Value>(&line) {
             Ok(message) => handle(&mut session, &message),
             Err(_) => Some(json!({"jsonrpc": "2.0", "id": null, "error": {"code": -32700, "message": "parse error"}})),
         };

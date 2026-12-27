@@ -10,7 +10,7 @@ use rusqlite::{Connection, ErrorCode, OptionalExtension, Row, TransactionBehavio
 
 use crate::Result;
 use crate::read_only;
-use crate::record::{Link, Record};
+use crate::record::{Link, Record, clean_tags};
 
 const SCHEMA: &str = "
 CREATE TABLE IF NOT EXISTS records (
@@ -102,7 +102,7 @@ impl Store {
                     r.task,
                     r.source,
                     r.created,
-                    r.tags.join("\n")
+                    clean_tags(&r.tags).join("\n")
                 ])?;
                 unlink.execute([&r.id])?;
                 for l in &r.links {
@@ -138,13 +138,6 @@ impl Store {
         Ok(self.db.query_row("SELECT count(*) FROM records WHERE deleted = 0", [], |r| r.get(0))?)
     }
 
-    /// Ids of the records that came from files whose path starts with `prefix`.
-    pub fn ids_from(&self, prefix: &str) -> Result<Vec<String>> {
-        let sql = "SELECT id FROM records WHERE deleted = 0 AND substr(source, 1, length(?1)) = ?1";
-        let mut st = self.db.prepare_cached(sql)?;
-        Ok(st.query_map([prefix], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?)
-    }
-
     /// Call `f` for every row after `seq`, in order.
     pub fn each_after(&self, seq: i64, mut f: impl FnMut(Row1) -> Result<()>) -> Result<()> {
         let mut st = self.db.prepare_cached(&format!("SELECT {COLS} FROM records WHERE seq > ?1 ORDER BY seq"))?;
@@ -165,13 +158,17 @@ impl Store {
 
     fn one(&self, cond: &str, key: impl rusqlite::ToSql) -> Result<Option<Record>> {
         let sql = format!("SELECT {COLS} FROM records WHERE {cond} AND deleted = 0");
+        // One view of the data: another process may replace the record and its links in between.
+        let _same = self.db.unchecked_transaction()?;
         let row = self.db.prepare_cached(&sql)?.query_row([key], read).optional()?;
         let Some(mut rec) = row.map(|r| r.record) else { return Ok(None) };
-        let mut st = self.db.prepare_cached("SELECT rel, dst FROM links WHERE src = ?1")?;
-        rec.links = st
-            .query_map([&rec.id], |r| Ok(Link { rel: r.get(0)?, to: r.get(1)? }))?
-            .collect::<rusqlite::Result<_>>()?;
+        rec.links = self.links(&rec.id)?;
         Ok(Some(rec))
+    }
+
+    pub fn links(&self, id: &str) -> Result<Vec<Link>> {
+        let mut st = self.db.prepare_cached("SELECT rel, dst FROM links WHERE src = ?1")?;
+        Ok(st.query_map([id], |r| Ok(Link { rel: r.get(0)?, to: r.get(1)? }))?.collect::<rusqlite::Result<_>>()?)
     }
 }
 
