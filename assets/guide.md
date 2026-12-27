@@ -1,7 +1,7 @@
 recall is the memory of the agents on this machine: what was chosen, under which conditions, and how it went.
 
 THE LOOP
-  1. Before you choose or recommend something            ask "<keywords>"
+  1. Before you choose or recommend something              ask "<keywords>"
   2. Measure each condition of a decision now              (you do this, recall cannot)
   3. Say what the record did to your work                  used <id> followed|changed_plan|not_applicable "<note>"
   4. You made a choice between options                     decide      (template: decide --example)
