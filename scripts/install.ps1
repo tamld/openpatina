@@ -4,6 +4,7 @@
 #
 # $env:RECALL_VERSION      for example v0.2.1 [default: the latest]
 # $env:RECALL_INSTALL_DIR  [default: %LOCALAPPDATA%\Programs\agent-recall]
+# $env:RECALL_URL          address of a folder with the files of the release, for a mirror or a test
 $ErrorActionPreference = "Stop"
 $repo = "tamld/agent-recall"
 $arch = switch ([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()) {
@@ -15,7 +16,7 @@ $version = $env:RECALL_VERSION
 if (-not $version) { $version = (Invoke-RestMethod "https://api.github.com/repos/$repo/releases/latest").tag_name }
 if ($version -notmatch '^v\d') { throw "cannot find the latest version; set RECALL_VERSION=vX.Y.Z" }
 $file = "agent-recall_$($version.TrimStart('v'))_windows_$arch.zip"
-$from = "https://github.com/$repo/releases/download/$version"
+$from = if ($env:RECALL_URL) { $env:RECALL_URL } else { "https://github.com/$repo/releases/download/$version" }
 $to = if ($env:RECALL_INSTALL_DIR) { $env:RECALL_INSTALL_DIR } else { Join-Path $env:LOCALAPPDATA "Programs\agent-recall" }
 
 $dir = Join-Path ([System.IO.Path]::GetTempPath()) ("recall-" + [guid]::NewGuid().ToString("N"))
