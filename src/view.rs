@@ -11,6 +11,7 @@ use crate::{Result, clock};
 /// About 1,000 tokens. What does not fit is shortened, and says so.
 const BUDGET: usize = 3400;
 const PREVIEW: usize = 280;
+const LINES: usize = 16;
 
 #[derive(Default, Serialize)]
 pub struct View {
@@ -100,13 +101,16 @@ fn item(e: &Engine, r: Record, score: f32, left: usize) -> Result<(bool, Item)> 
             warnings.push(format!("OVERDUE since {}: measure its conditions now, before you answer", get("review_by")));
         }
         if let Some(bad) = history.iter().rev().find(|h| h.effect == "failed") {
-            warnings.push(format!("FAILED on {} ({}): {}", bad.day, bad.actor, clip(&bad.note, PREVIEW).0));
+            warnings.push(format!("FAILED on {} ({}): {}", plain(&bad.day), plain(&bad.actor), plain(&bad.note)));
         }
     }
     let count = |effect: &str| history.iter().filter(|h| h.effect == effect).count();
     let counts = crate::uses::EFFECTS.iter().map(|effect| (*effect, count(effect))).filter(|c| c.1 > 0);
     let history = counts.map(|(effect, n)| format!("{effect} {n}")).collect::<Vec<_>>().join(", ");
     let Record { id, title, status, project, created, .. } = r;
+    let text = text.replace(|c: char| c.is_control() && c != '\n', " ");
+    let (id, title, status) = (plain(&id), plain(&title), plain(&status));
+    let (project, created) = (plain(&project), plain(&created));
     Ok((decision, Item { id, title, status, project, created, score, warnings, history, text, shortened }))
 }
 
@@ -128,8 +132,19 @@ fn decision_text(body: &str, left: usize) -> (String, bool) {
     (clip_lines(&serde_norway::to_string(&short).unwrap_or_default()), true)
 }
 
+/// Conditions are never dropped silently: a reader who does not see all of them must know it.
 fn clip_lines(text: &str) -> String {
-    text.trim_end().lines().map(|l| clip_end(l, PREVIEW).0).collect::<Vec<_>>().join("\n")
+    let all = text.trim_end().lines().count();
+    let mut out: Vec<String> = text.lines().take(LINES).map(|l| clip_end(l, PREVIEW).0).collect();
+    if all > LINES {
+        out.push(format!("... {} more lines: read the whole record before you follow it", all - LINES));
+    }
+    out.join("\n")
+}
+
+/// One line without control characters, so that a record cannot look like a second one.
+fn plain(text: &str) -> String {
+    clip(&text.replace(|c: char| c.is_control(), " "), PREVIEW).0
 }
 
 fn clip(text: &str, most: usize) -> (String, bool) {

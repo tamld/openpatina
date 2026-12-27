@@ -37,12 +37,19 @@ pub fn find(from: &Path) -> Result<Option<Project>> {
         Settings::default()
     };
     // The file comes with the repository, so it must not lead a write out of the repository.
-    let inside = Path::new(&set.decisions).components().all(|c| matches!(c, Component::Normal(_) | Component::CurDir));
+    // Neither by its text nor through a link.
+    let folder = root.join(&set.decisions);
+    let real = folder.ancestors().find_map(|d| d.canonicalize().ok());
+    let inside = Path::new(&set.decisions).components().all(|c| matches!(c, Component::Normal(_) | Component::CurDir))
+        && real.is_some_and(|real| root.canonicalize().is_ok_and(|root| real.starts_with(root)));
     if !inside {
         return Err(fault("settings", format!("{}: decisions must be a folder inside the project", file.display())));
     }
+    if set.project.contains(char::is_control) || set.project.chars().count() > 160 {
+        return Err(fault("settings", format!("{}: project must be one short line", file.display())));
+    }
     let name = if set.project.is_empty() { repository_name(root) } else { set.project };
-    let decisions = (!set.decisions.is_empty()).then(|| root.join(&set.decisions));
+    let decisions = (!set.decisions.is_empty()).then_some(folder);
     Ok(Some(Project { name, decisions }))
 }
 

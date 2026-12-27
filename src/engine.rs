@@ -5,11 +5,12 @@
 //! through the few records that are newer than it. When enough of those have
 //! collected, the next writer brings the index up to date.
 
-use std::fs::File;
+use std::fs::{File, TryLockError};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use crate::Result;
+use crate::fault::fault;
 use crate::index::{self, Search};
 use crate::record::{Record, Scope};
 use crate::store::Store;
@@ -19,6 +20,9 @@ use crate::words::terms;
 const TAIL: i64 = 256;
 /// The most a read looks through, for the case that a bulk load is running.
 const TAIL_LIMIT: i64 = 4096;
+
+/// A process that hangs while it holds the lock must not make every other agent hang too.
+const PATIENCE: Duration = Duration::from_secs(20);
 
 pub struct Engine {
     dir: PathBuf,
@@ -46,8 +50,17 @@ impl Engine {
     pub fn exclusive(&self) -> Result<File> {
         self.store.must_be_writable()?;
         let lock = File::create(self.dir.join("change.lock"))?;
-        lock.lock()?;
-        Ok(lock)
+        let until = Instant::now() + PATIENCE;
+        loop {
+            match lock.try_lock() {
+                Ok(()) => return Ok(lock),
+                Err(TryLockError::Error(e)) => return Err(e.into()),
+                Err(TryLockError::WouldBlock) if Instant::now() >= until => {
+                    return Err(fault("busy", "another process is changing the memory; nothing was stored, try again"));
+                }
+                Err(TryLockError::WouldBlock) => std::thread::sleep(Duration::from_millis(5)),
+            }
+        }
     }
 
     /// Store records. They can be found as soon as this returns.

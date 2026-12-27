@@ -88,6 +88,16 @@ impl Decision {
                 out.push(format!("{name}: required text"));
             }
         }
+        for (name, text) in
+            [("title", &self.title), ("project", &self.project), ("host", &self.host), ("task", &self.task)]
+        {
+            if text.chars().count() > 160 || text.contains(char::is_control) {
+                out.push(format!("{name}: one line of at most 160 characters"));
+            }
+        }
+        if self.applies_when.len() > 12 || self.applies_when.iter().any(|c| c.when().chars().count() > 280) {
+            out.push("applies_when: at most 12 conditions of at most 280 characters each".into());
+        }
         if self.applies_when.is_empty() || self.applies_when.iter().any(|c| c.when().trim().is_empty()) {
             out.push("applies_when: required list of conditions, each a text or {when, check}".into());
         }

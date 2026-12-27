@@ -109,6 +109,7 @@ pub fn record(e: &mut Engine, d: &Decision, folder: Option<&Path>) -> Result<Rec
 /// A reader sees the old file or the new one, never half of it.
 fn replace_file(path: &Path, text: &str) -> Result<()> {
     let new = path.with_extension("md.new");
-    std::fs::write(&new, text)?;
+    let _ = std::fs::remove_file(&new); // left by a crash
+    std::fs::File::create_new(&new)?.write_all(text.as_bytes())?;
     Ok(std::fs::rename(new, path)?)
 }
