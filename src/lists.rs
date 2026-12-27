@@ -5,6 +5,13 @@ use crate::record::Record;
 use crate::store::{COLS, Store, read};
 
 impl Store {
+    /// Id and source of the records whose source starts with `prefix`.
+    pub fn sources(&self, prefix: &str) -> Result<Vec<(String, String)>> {
+        let sql = "SELECT id, source FROM records WHERE deleted = 0 AND substr(source, 1, length(?1)) = ?1";
+        let mut st = self.db.prepare_cached(sql)?;
+        Ok(st.query_map([prefix], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<rusqlite::Result<_>>()?)
+    }
+
     /// All decisions of one project, newest first.
     pub fn decisions(&self, project: &str) -> Result<Vec<Record>> {
         // `kind = 'decision'` is written out so that SQLite can use the small index for it.

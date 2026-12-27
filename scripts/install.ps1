@@ -30,13 +30,23 @@ try {
     if (-not $line) { throw "$file is not in checksums.txt; nothing installed" }
     if ((Get-FileHash "$dir\$file" -Algorithm SHA256).Hash -ne ($line -split '\s+')[0]) { throw "wrong checksum for $file; nothing installed" }
     Expand-Archive "$dir\$file" $dir
+    & "$dir\recall.exe" --version | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "the program does not run on this system; nothing installed" }
     New-Item -ItemType Directory $to -Force | Out-Null
+    # First all of the new file in the right folder, then only renames.
+    Copy-Item "$dir\recall.exe" "$to\recall.new.exe" -Force
     # Windows does not replace a running program, but it lets it be renamed.
     if (Test-Path "$to\recall.exe") {
-        Remove-Item "$to\recall.old.exe" -ErrorAction SilentlyContinue
-        Rename-Item "$to\recall.exe" "recall.old.exe"
+        # An old copy that is still running cannot be deleted, so its name may be taken.
+        Remove-Item "$to\recall.old*.exe" -ErrorAction SilentlyContinue
+        $old = if (Test-Path "$to\recall.old.exe") { "recall.old-$([guid]::NewGuid().ToString("N")).exe" } else { "recall.old.exe" }
+        Rename-Item "$to\recall.exe" $old
     }
-    Copy-Item "$dir\recall.exe" "$to\recall.exe"
+    try { Rename-Item "$to\recall.new.exe" "recall.exe" }
+    catch {
+        if ($old) { Rename-Item "$to\$old" "recall.exe" }
+        throw
+    }
     $path = [Environment]::GetEnvironmentVariable("Path", "User")
     if (($path -split ';') -notcontains $to) {
         [Environment]::SetEnvironmentVariable("Path", "$to;$path", "User")

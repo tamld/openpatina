@@ -7,7 +7,7 @@ use serde_norway::{Mapping, Value};
 
 use crate::Result;
 use crate::engine::Engine;
-use crate::record::{DECISION, KNOWLEDGE, Link, Record};
+use crate::record::{DECISION, KNOWLEDGE, Link, Record, clean_tags};
 use crate::uses;
 
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -15,6 +15,8 @@ pub struct Report {
     pub changed: usize,
     pub unchanged: usize,
     pub removed: usize,
+    /// Ids that already belong to a record from another place. The stored record was kept.
+    pub kept: Vec<String>,
     /// Files whose header is not valid YAML. They are imported as plain text.
     pub bad_header: Vec<String>,
 }
@@ -29,9 +31,8 @@ pub fn import(engine: &mut Engine, root: &Path, project: &str) -> Result<Report>
     let names: HashMap<String, String> =
         files.iter().filter_map(|f| Some((f.file_stem()?.to_str()?.to_owned(), id(root, f, project)))).collect();
     let mut report = Report::default();
-    let mut changed = Vec::new();
+    let (mut changed, mut results) = (Vec::new(), Vec::new());
     let mut seen = HashSet::new();
-    let mut results = Vec::new();
     for file in &files {
         let id = id(root, file, project);
         let text = String::from_utf8_lossy(&std::fs::read(file)?).into_owned();
@@ -39,27 +40,46 @@ pub fn import(engine: &mut Engine, root: &Path, project: &str) -> Result<Report>
         if !good {
             report.bad_header.push(id.clone());
         }
-        if record.kind == DECISION {
-            results.push((id.clone(), text));
+        seen.insert(id.clone());
+        let old = engine.store.by_id(&id)?;
+        if old.as_ref().is_some_and(|old| elsewhere(old, root)) {
+            // Ids of decisions are the same everywhere, so a strange folder could replace what is stored.
+            report.kept.push(id);
+            continue;
         }
-        if engine.store.by_id(&id)?.is_some_and(|old| same(&old, &record)) {
+        if record.kind == DECISION {
+            results.push((id, text));
+        }
+        if old.is_some_and(|old| same(&old, &record)) {
             report.unchanged += 1;
         } else {
             changed.push(record);
         }
-        seen.insert(id);
     }
     report.changed = changed.len();
     engine.put(&changed)?;
     for (id, text) in &results {
         uses::restore(&engine.store, id, text)?;
     }
-    for id in engine.store.ids_from(&format!("{}{}", root.display(), std::path::MAIN_SEPARATOR))? {
-        if !seen.contains(&id) {
+    for (id, source) in engine.store.sources(&format!("{}{}", root.display(), std::path::MAIN_SEPARATOR))? {
+        // A fact may name a file as its source without being that file.
+        if !seen.contains(&id) && is_from(&id, root, Path::new(&source)) {
             report.removed += usize::from(engine.store.delete(&id)?);
         }
     }
     Ok(report)
+}
+
+/// Does this record belong to something else than the folder: another file that still exists, or no file at all?
+fn elsewhere(old: &Record, root: &Path) -> bool {
+    let source = Path::new(&old.source);
+    old.source.is_empty() || (!source.starts_with(root) && source.is_file())
+}
+
+/// Was the record made from this file, under whatever project name?
+fn is_from(record: &str, root: &Path, file: &Path) -> bool {
+    let made = id(root, file, "");
+    record == made || (made.starts_with(':') && record.ends_with(&made))
 }
 
 fn same(a: &Record, b: &Record) -> bool {
@@ -127,7 +147,10 @@ fn note(id: &str, project: &str, file: &Path, text: &str, names: &HashMap<String
     if let Some(Value::Sequence(evidence)) = head.get("evidence").filter(|_| is_decision) {
         links.extend(evidence.iter().map(|e| Link { rel: "evidence".into(), to: plain(e) }));
     }
-    let tags = match head.get("tags") {
+    if let Some(Value::Sequence(others)) = head.get("coexists_with").filter(|_| is_decision) {
+        links.extend(others.iter().map(|id| Link { rel: "coexists_with".into(), to: plain(id) }));
+    }
+    let tags: Vec<String> = match head.get("tags") {
         Some(Value::Sequence(t)) => t.iter().map(plain).collect(),
         Some(v) => plain(v).split([',', ' ']).filter(|t| !t.is_empty()).map(str::to_owned).collect(),
         None => Vec::new(),
@@ -143,7 +166,7 @@ fn note(id: &str, project: &str, file: &Path, text: &str, names: &HashMap<String
         task: if is_decision { get("task") } else { String::new() },
         source: file.display().to_string(),
         created: Some(get("created")).filter(|s| !s.is_empty()).unwrap_or_else(|| get("date")),
-        tags,
+        tags: clean_tags(&tags),
         links,
     };
     (record, good)

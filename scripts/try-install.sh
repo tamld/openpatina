@@ -1,6 +1,6 @@
 #!/bin/sh
 # Installs the one packed file in dist/ with the installer of this system, from a web server on this machine.
-# The installer must refuse a wrong checksum and accept the right one.
+# The installer must refuse a wrong checksum, accept the right one, and leave a working program alone when it fails.
 set -eu
 cd "$(dirname "$0")/.."
 work="$(mktemp -d)"
@@ -31,8 +31,24 @@ for shell in $shells; do
     [ ! -e "$work/bin" ] || { echo "$shell left something behind" >&2; exit 1; }
 done
 if command -v sha256sum >/dev/null; then sum=sha256sum; else sum="shasum -a 256"; fi
-(cd "$work/web" && $sum "$file" | sed 's/ \*/  /' >checksums.txt)
+sums() { (cd "$work/web" && $sum "$file" | sed 's/ \*/  /' >checksums.txt); }
+works() { "$work/bin/recall" --version | tr -d '\r' | grep -x "recall $(scripts/version.sh)"; }
+sums
 for shell in $shells; do # the second one updates what the first one installed
     install "$shell"
-    "$work/bin/recall" --version | tr -d '\r' | grep -x "recall $(scripts/version.sh)"
+    works
+done
+# A file with the right checksum, but the program in it does not run.
+mkdir "$work/broken" && echo "not a program" >"$work/broken/recall" && chmod 755 "$work/broken/recall"
+case "$file" in
+    *.zip)
+        mv "$work/broken/recall" "$work/broken/recall.exe" && rm "$work/web/$file"
+        RECALL_FROM="$(cygpath -w "$work/broken/recall.exe")" RECALL_ZIP="$(cygpath -w "$work/web/$file")" \
+            powershell -NoProfile -Command 'Compress-Archive -Path $env:RECALL_FROM -DestinationPath $env:RECALL_ZIP' ;;
+    *) tar -czf "$work/web/$file" -C "$work/broken" recall ;;
+esac
+sums
+for shell in $shells; do
+    if install "$shell" >/dev/null 2>&1; then echo "$shell installed a program that does not run" >&2; exit 1; fi
+    works
 done

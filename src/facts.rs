@@ -1,14 +1,32 @@
 //! Adding single records by hand or by an agent.
 
 use crate::engine::Engine;
+use crate::fault::fault;
 use crate::record::{DECISION, KNOWLEDGE, Record};
 use crate::{Result, clock};
 
 /// Fill in what the caller left out, check the rest, store it.
 pub fn add(e: &mut Engine, mut r: Record) -> Result<Record> {
+    let named = !r.id.is_empty();
     prepare(&mut r)?;
+    free(e, &r, named)?;
     e.put(std::slice::from_ref(&r))?;
     Ok(r)
+}
+
+/// A fact never replaces a decision, and another fact only when the caller names it.
+pub fn free(e: &Engine, r: &Record, named: bool) -> Result<()> {
+    let Some(old) = e.store.by_id(&r.id)? else { return Ok(()) };
+    if old.kind == DECISION {
+        return Err(fault("exists", format!("{} is a decision; a fact cannot replace it", r.id)));
+    }
+    if !named && (&old.title, &old.body) != (&r.title, &r.body) {
+        return Err(fault(
+            "exists",
+            format!("{0} exists with another text; read it, then use `id` {0} to replace it", r.id),
+        ));
+    }
+    Ok(())
 }
 
 /// What was stored and where, so that a wrong project is seen at once.

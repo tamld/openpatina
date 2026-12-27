@@ -16,7 +16,7 @@ use openpatina::{Result, answer, brief, decide, facts, home, hook, import, index
 use serde_json::json;
 
 fn main() -> ExitCode {
-    let json = std::env::args().any(|a| a == "--json");
+    let json = std::env::args_os().any(|a| a == "--json");
     let cli = match Cli::try_parse() {
         Ok(cli) => cli,
         Err(e) if json && e.use_stderr() => {
@@ -104,7 +104,10 @@ fn run(cli: Cli) -> Result<()> {
             for (n, line) in stdin()?.lines().enumerate().filter(|(_, l)| !l.trim().is_empty()) {
                 let mut r: Record =
                     serde_json::from_str(line).map_err(|e| format!("line {}: {e}; nothing stored", n + 1))?;
-                facts::prepare(&mut r).map_err(|e| format!("line {}: {e}; nothing stored", n + 1))?;
+                let named = !r.id.is_empty();
+                facts::prepare(&mut r)
+                    .and_then(|()| facts::free(&e, &r, named))
+                    .map_err(|e| format!("line {}: {e}; nothing stored", n + 1))?;
                 records.push(r);
             }
             e.put(&records)?;
@@ -131,9 +134,13 @@ fn run(cli: Cli) -> Result<()> {
             for f in &r.bad_header {
                 eprintln!("header is not valid YAML, imported as plain text: {f}");
             }
+            for id in &r.kept {
+                eprintln!("not imported, this id is already stored from another place: {id}");
+            }
             say(
                 format!("changed {}  unchanged {}  removed {}", r.changed, r.unchanged, r.removed),
-                json!({"changed": r.changed, "unchanged": r.unchanged, "removed": r.removed, "bad_header": r.bad_header}),
+                json!({"changed": r.changed, "unchanged": r.unchanged, "removed": r.removed,
+                    "bad_header": r.bad_header, "not_imported": r.kept}),
             );
         }
         Command::Status | Command::Reindex => {

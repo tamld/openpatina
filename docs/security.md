@@ -12,6 +12,8 @@ recall is made for one person on one machine. This page says what protects the d
 - A `check` command is shown, never run. The answer says to read it first.
 - `.recall.json` of a strange repository cannot lead a write out of that repository, neither by `..` nor through a link.
 - Releases have checksums, a signature, a build attestation and a list of parts. The installers refuse a wrong checksum.
+- An imported folder cannot replace or remove a record that came from somewhere else; it is named and left out.
+- Every change is checked for keys, and every week for known faults in the parts recall is built from. Versions are fixed in `Cargo.lock`, for CI by commit or checksum.
 - `recall mcp --config` prints a setup and changes no file.
 - `recall hook` only reads, adds at most two decisions, and says that they can be ignored. It is off until the user adds it.
 
@@ -26,4 +28,3 @@ recall is made for one person on one machine. This page says what protects the d
 | An agent claims a decision of the owner | Owner decisions need a confirmation outside the agent |
 | Records are readable on a stolen disk | Rely on disk encryption; decide whether the store needs its own |
 | Nobody sees who changed what | Log of changes with the actor |
-| Bad dependency | Automated advisory check. Versions are fixed in `Cargo.lock` and for CI actions already |

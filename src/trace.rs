@@ -17,6 +17,9 @@ pub struct Step {
 impl Store {
     /// Follow links from `id`: forward to what it rests on, or back to what rests on it.
     pub fn trace(&self, id: &str, back: bool, max_depth: i64) -> Result<Vec<Step>> {
+        if max_depth < 1 {
+            return Ok(Vec::new());
+        }
         let (near, far) = if back { ("dst", "src") } else { ("src", "dst") };
         let sql = format!(
             "WITH RECURSIVE t(depth, src, rel, dst, node) AS (

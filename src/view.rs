@@ -98,7 +98,10 @@ fn item(e: &Engine, r: Record, score: f32, left: usize) -> Result<(bool, Item)> 
                 _ => format!("REPLACED{by}: do not follow it"),
             });
         } else if !get("review_by").is_empty() && get("review_by") < clock::today().as_str() {
-            warnings.push(format!("OVERDUE since {}: measure its conditions now, before you answer", get("review_by")));
+            warnings.push(format!(
+                "OVERDUE since {}: measure its conditions now, before you answer",
+                plain(get("review_by"))
+            ));
         }
         if let Some(bad) = history.iter().rev().find(|h| h.effect == "failed") {
             warnings.push(format!("FAILED on {} ({}): {}", plain(&bad.day), plain(&bad.actor), plain(&bad.note)));

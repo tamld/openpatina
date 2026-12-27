@@ -21,6 +21,7 @@ struct Settings {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Project {
     pub name: String,
+    pub root: PathBuf,
     pub decisions: Option<PathBuf>,
 }
 
@@ -50,7 +51,7 @@ pub fn find(from: &Path) -> Result<Option<Project>> {
     }
     let name = if set.project.is_empty() { repository_name(root) } else { set.project };
     let decisions = (!set.decisions.is_empty()).then_some(folder);
-    Ok(Some(Project { name, decisions }))
+    Ok(Some(Project { name, root: root.to_owned(), decisions }))
 }
 
 /// The folder name, but for a Git worktree the name of the main repository.

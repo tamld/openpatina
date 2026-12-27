@@ -131,6 +131,9 @@ impl Engine {
         })?;
         hits.sort_by(|a, b| b.1.total_cmp(&a.1).then(b.0.cmp(&a.0)));
         hits.truncate(limit);
+        for (_, _, r) in hits.iter_mut().filter(|h| h.0 > from) {
+            r.links = self.store.links(&r.id)?; // the direct look at new records does not read them
+        }
         // Only after the cut: a replaced decision that matches well must stay, it leads to the new one.
         hits.sort_by_key(|h| h.2.status == "superseded");
         Ok(Answer { hits: hits.into_iter().map(|(_, score, r)| (score, r)).collect(), behind: from - position })
