@@ -1,0 +1,23 @@
+[package]
+name = "agent-recall"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+description = "Fast local memory for AI agents"
+license = "MIT"
+
+[[bin]]
+name = "recall"
+path = "src/main.rs"
+
+[dependencies]
+clap = { version = "4.6.10", features = ["derive"] }
+rusqlite = { version = "0.44.0", features = ["bundled"] }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+serde_norway = "0.9.42"
+tantivy = "0.27.0"
+
+[profile.release]
+lto = "thin"
+strip = true

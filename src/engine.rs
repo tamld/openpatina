@@ -1,0 +1,91 @@
+//! Store and index together. Many processes may use the same folder at once.
+//!
+//! There is no background service. A write goes to SQLite and is safe at once.
+//! A read never waits for the index: it searches the index and also looks
+//! through the few records that are newer than it. When enough of those have
+//! collected, the next writer brings the index up to date.
+
+use std::path::Path;
+use std::time::{Duration, Instant};
+
+use crate::Result;
+use crate::index::{Search, terms};
+use crate::record::{Record, Scope};
+use crate::store::Store;
+
+/// Unindexed records that every read may look through by itself.
+const TAIL: i64 = 256;
+/// The most a read looks through, for the case that a bulk load is running.
+const TAIL_LIMIT: i64 = 4096;
+
+pub struct Engine {
+    pub store: Store,
+    pub search: Search,
+}
+
+pub struct Answer {
+    /// Score and record, best first.
+    pub hits: Vec<(f32, Record)>,
+    /// Records this answer could not look at, because a bulk load is not indexed yet.
+    pub behind: i64,
+}
+
+impl Engine {
+    pub fn open(dir: &Path) -> Result<Self> {
+        std::fs::create_dir_all(dir)?;
+        Ok(Self { store: Store::open(&dir.join("records.sqlite"))?, search: Search::open(&dir.join("index"))? })
+    }
+
+    /// Store records. They can be found as soon as this returns.
+    pub fn put(&mut self, records: &[Record]) -> Result<()> {
+        let last = self.store.put(records)?;
+        if last - self.search.position()? > TAIL {
+            self.search.catch_up(&self.store)?; // false: another process is doing it
+        }
+        Ok(())
+    }
+
+    /// Index everything stored so far. Returns how many records are still missing after `wait`.
+    pub fn refresh(&self, wait: Duration) -> Result<i64> {
+        let target = self.store.last_seq()?;
+        let start = Instant::now();
+        loop {
+            let behind = target - self.search.position()?;
+            if behind <= 0 || start.elapsed() >= wait {
+                return Ok(behind.max(0));
+            }
+            if !self.search.catch_up(&self.store)? {
+                std::thread::sleep(Duration::from_millis(5));
+            }
+        }
+    }
+
+    /// Best records for the words, inside the scope.
+    pub fn ask(&self, words: &str, scope: &Scope, limit: usize) -> Result<Answer> {
+        let terms = terms(words);
+        // Position first: the index can only be newer than this, so no record falls in between.
+        let position = self.search.position()?;
+        self.search.reload()?;
+        let mut hits: Vec<(i64, f32, Record)> = Vec::new();
+        for h in self.search.search(&terms, scope, limit * 2)? {
+            // A record that was replaced or deleted since has no row with this seq any more.
+            if let Some(r) = self.store.by_seq(h.seq)? {
+                hits.push((h.seq, h.score, r));
+            }
+        }
+        let scorer = self.search.tail_scorer(terms)?;
+        let from = position.max(self.store.last_seq()? - TAIL_LIMIT);
+        self.store.each_after(from, |row| {
+            if !row.deleted
+                && let Some(score) = scorer.score(&row.record, scope)
+                && !hits.iter().any(|h| h.0 == row.seq)
+            {
+                hits.push((row.seq, score, row.record));
+            }
+            Ok(())
+        })?;
+        hits.sort_by(|a, b| b.1.total_cmp(&a.1).then(b.0.cmp(&a.0)));
+        hits.truncate(limit);
+        Ok(Answer { hits: hits.into_iter().map(|(_, score, r)| (score, r)).collect(), behind: from - position })
+    }
+}
