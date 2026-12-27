@@ -1,3 +1,4 @@
+mod args;
 mod cli;
 
 use std::io::Read;

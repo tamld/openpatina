@@ -13,6 +13,13 @@ The system SHALL explain when to use each command without a README.
 - **THEN** it learns which command fits which need, how to read an answer, and what not to store
 - **AND** no data folder is created
 
+### Requirement: Nothing is left unexplained
+The system MUST describe every command, every argument and every MCP field in its own help or schema.
+
+#### Scenario: New argument
+- **WHEN** an argument without a description is added
+- **THEN** a test fails
+
 ### Requirement: Errors say what to do
 The system SHALL exit with a failure code and name the next step when a command cannot be done.
 

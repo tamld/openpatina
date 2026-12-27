@@ -2,9 +2,9 @@
 
 use std::path::PathBuf;
 
-use clap::{Args, Parser, Subcommand, ValueEnum};
+use clap::{Parser, Subcommand, ValueEnum};
 
-use agent_recall::record::{Record, Scope};
+use crate::args::{FactArgs, ScopeArgs};
 
 /// Shared local memory for AI agents: decisions with their conditions, and knowledge.
 /// Searches need no model and no network.
@@ -38,12 +38,18 @@ pub enum Command {
         limit: usize,
     },
     /// Print one record in full
-    Get { id: String },
+    Get {
+        /// Record id, as shown in square brackets by `recall ask`
+        id: String,
+    },
     /// Follow links: what a record rests on, or with --back what rests on it
     Trace {
+        /// Record id to start from
         id: String,
+        /// Go the other way: what links to this record, for example what replaced it
         #[arg(long)]
         back: bool,
+        /// How many links to follow in a row
         #[arg(long, default_value_t = 5)]
         depth: i64,
     },
@@ -67,9 +73,12 @@ pub enum Command {
         after_help = "Example:\n  recall used D-20261227-use-sqlite not_applicable \"Two machines, so its first condition fails\""
     )]
     Used {
+        /// Record id of the decision
         id: String,
+        /// followed: you did what it says; changed_plan: you did something else because of it; not_applicable: a condition failed
         #[arg(value_parser = agent_recall::decision::EFFECTS)]
         effect: String,
+        /// What you did, or which condition failed, in one sentence
         note: String,
         /// Who reports it
         #[arg(long, default_value = "cli")]
@@ -77,21 +86,27 @@ pub enum Command {
     },
     /// Store a fact, or many records with --jsonl
     #[command(
-        after_help = "Examples:\n  recall add \"Port 20128 is 9router\" --body \"LAN only\" --project homelab --tags port,9router\n  cat records.jsonl | recall add --jsonl"
+        after_help = "Examples:\n  recall add \"Port 8080 is the proxy\" --body \"LAN only\" --project web --tags port,proxy\n  cat records.jsonl | recall add --jsonl"
     )]
     Add {
+        /// The fact in one sentence
         #[arg(required_unless_present = "jsonl")]
         title: Option<String>,
         #[command(flatten)]
         fact: FactArgs,
-        /// Read records from standard input, one JSON object per line
+        /// Read records from standard input, one JSON object per line. Fields: title (required),
+        /// body, id, kind, status, project, host, task, source, created, tags, links [{rel, to}]
         #[arg(long, conflicts_with = "title")]
         jsonl: bool,
     },
     /// Delete one record
-    Rm { id: String },
+    Rm {
+        /// Record id
+        id: String,
+    },
     /// Mirror a folder of Markdown notes; run it again to pick up changes
     Import {
+        /// Folder with Markdown files; subfolders are included
         folder: PathBuf,
         /// Project name for the notes [default: the folder name]
         #[arg(long)]
@@ -124,53 +139,18 @@ pub enum Client {
     Opencode,
 }
 
-#[derive(Args)]
-pub struct ScopeArgs {
-    /// decision, knowledge, or another kind
-    #[arg(long, default_value = "", hide_default_value = true)]
-    kind: String,
-    #[arg(long, default_value = "", hide_default_value = true)]
-    project: String,
-    #[arg(long, default_value = "", hide_default_value = true)]
-    host: String,
-    #[arg(long, default_value = "", hide_default_value = true)]
-    task: String,
-    /// For example active or superseded
-    #[arg(long, default_value = "", hide_default_value = true)]
-    status: String,
-}
+#[cfg(test)]
+mod tests {
+    use clap::CommandFactory;
 
-impl From<ScopeArgs> for Scope {
-    fn from(a: ScopeArgs) -> Self {
-        Self { kind: a.kind, project: a.project, host: a.host, task: a.task, status: a.status }
-    }
-}
-
-#[derive(Args)]
-pub struct FactArgs {
-    #[arg(long, default_value = "", hide_default_value = true)]
-    body: String,
-    /// Default: made from the kind, the date and the title
-    #[arg(long, default_value = "", hide_default_value = true)]
-    id: String,
-    #[arg(long, default_value = "knowledge")]
-    kind: String,
-    #[arg(long, default_value = "", hide_default_value = true)]
-    project: String,
-    #[arg(long, default_value = "", hide_default_value = true)]
-    host: String,
-    #[arg(long, default_value = "", hide_default_value = true)]
-    task: String,
-    /// File, URL or command that shows it
-    #[arg(long, default_value = "", hide_default_value = true)]
-    source: String,
-    #[arg(long, value_delimiter = ',')]
-    tags: Vec<String>,
-}
-
-impl FactArgs {
-    pub fn record(self, title: String) -> Record {
-        let Self { body, id, kind, project, host, task, source, tags } = self;
-        Record { id, kind, title, body, project, host, task, source, tags, ..Record::default() }
+    /// An agent has only the help text, so nothing in it may be left unexplained.
+    #[test]
+    fn every_command_and_argument_is_described() {
+        for c in super::Cli::command().get_subcommands() {
+            assert!(c.get_about().is_some(), "{}", c.get_name());
+            for a in c.get_arguments() {
+                assert!(a.get_help().is_some(), "{} {}", c.get_name(), a.get_id());
+            }
+        }
     }
 }

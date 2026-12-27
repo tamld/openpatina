@@ -74,3 +74,21 @@ fn an_mcp_session_works_from_start_to_end() {
     assert_eq!(r[5]["error"]["code"], -32700);
     assert_eq!(r[6]["result"], json!({}));
 }
+
+#[test]
+fn every_mcp_field_is_described() {
+    fn check(path: &str, schema: &Value) {
+        for (name, field) in schema["properties"].as_object().into_iter().flatten() {
+            let path = format!("{path}.{name}");
+            assert!(field["description"].is_string(), "{path}");
+            check(&path, &field["items"]);
+        }
+    }
+    let h = Home::new("schema");
+    let out = run(&h.0, &["mcp"], &json!({"jsonrpc": "2.0", "id": 1, "method": "tools/list"}).to_string());
+    let reply: Value = serde_json::from_slice(&out.stdout).unwrap();
+    for tool in reply["result"]["tools"].as_array().unwrap() {
+        assert!(tool["description"].is_string());
+        check(tool["name"].as_str().unwrap(), &tool["inputSchema"]);
+    }
+}
