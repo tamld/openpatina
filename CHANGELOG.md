@@ -3,7 +3,7 @@
 ## 0.2.2 - 2026-12-29
 A decision can name what it rests on, and the advice how to connect an agent has changed.
 
-**Connect MCP first.** When a request only points to a ticket, agents with the MCP server gave 46 right results of 48, and with the hook on the request 14 of 24, as many as one can expect without a memory. The hook stays useful for models that do not ask by themselves. One model was tested: [evidence](https://github.com/tamld/openpatina/blob/main/evals/README.md#a-request-that-only-points-to-a-ticket-deliverypy).
+**Connect MCP first.** When a request only points to a ticket, agents with the MCP server gave 46 right results of 48, and with the hook on the request 14 of 24, as many as one can expect without a memory. In Claude Code, agents with MCP read the right decision in 69 of 72 runs. The hook stays useful for models that do not ask by themselves. Models, limits and what did not work: [evidence](https://github.com/tamld/openpatina/blob/main/evals/README.md#a-request-that-only-points-to-a-ticket-deliverypy).
 
 - `because_of` names the earlier decisions that a decision rests on. When one of them, or one further up, was replaced, `ask`, the hook and `guide` say so. The decision stays active: the reader checks it.
 - The hook leaves the user's own folder out of the comparison. A decision that named the user used to fit every request with a path in it.
