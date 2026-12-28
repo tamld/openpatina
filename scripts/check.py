@@ -36,6 +36,8 @@ def links(name, text):
             problems.append(f"{name}: no such heading: {link}")
 
 
+# From Git, because the file system of Windows has no such mode.
+executable = {line.split("\t")[1] for line in git("ls-files", "-s", "scripts").splitlines() if line.startswith("100755")}
 for name in git("ls-files", "--cached", "--others", "--exclude-standard").splitlines():
     if not (ROOT / name).is_file():
         continue
@@ -49,12 +51,12 @@ for name in git("ls-files", "--cached", "--others", "--exclude-standard").splitl
         problems.append(f"{name}: path of a person: {found[0]}")
     if name.endswith(".md"):
         links(name, text)
-    if name.startswith("scripts/") and name.endswith(".sh") and not (ROOT / name).stat().st_mode & 0o100:
+    if name.startswith("scripts/") and name.endswith(".sh") and name not in executable:
         problems.append(f"{name}: not executable")
 
 version = re.search(r'^version = "(.+)"', (ROOT / "Cargo.toml").read_text(), re.M)[1]
 locked = re.search(r'name = "openpatina"\nversion = "(.+)"', (ROOT / "Cargo.lock").read_text())[1]
-logged = re.search(r"^## (\S+) - \d{4}-\d\d-\d\d$", (ROOT / "CHANGELOG.md").read_text(), re.M)[1]
+logged = re.search(r"^## (\S+) - \d{4}-\d\d-\d\d$", (ROOT / "CHANGELOG.md").read_text(encoding="utf-8"), re.M)[1]
 if not version == locked == logged:
     problems.append(f"version: Cargo.toml {version}, Cargo.lock {locked}, first entry of CHANGELOG.md {logged}")
 
