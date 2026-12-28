@@ -35,7 +35,7 @@ fn a_fitting_decision_arrives_and_everything_else_stays_silent() {
 }
 
 #[test]
-fn trouble_never_stops_a_request_and_looking_creates_nothing() {
+fn trouble_never_stops_a_request_but_is_said_and_looking_creates_nothing() {
     let h = Home::new("hook-trouble");
     assert_eq!(hook(&h, "Should our server run a web firewall?"), "");
     assert!(!h.0.exists());
@@ -43,6 +43,34 @@ fn trouble_never_stops_a_request_and_looking_creates_nothing() {
     std::fs::write(h.0.join("records.sqlite"), "this is no database, but a file of the same name").unwrap();
     for input in [r#"{"prompt": "web firewall server", "cwd": "/"}"#, "no json", ""] {
         let o = run_in(&std::env::temp_dir(), &h.0, &["hook"], input);
-        assert!(o.status.success() && o.stdout.is_empty() && !o.stderr.is_empty(), "{input}: {}", text(&o));
+        assert!(o.status.success() && !o.stderr.is_empty(), "{input}: {}", text(&o));
+        let v: Value = serde_json::from_slice(&o.stdout).unwrap();
+        assert!(v["systemMessage"].as_str().unwrap().contains("in trouble"), "{v}");
+        assert!(
+            v.get("hookSpecificOutput").is_none() && v.get("decision").is_none(),
+            "it must not look like an answer: {v}"
+        );
     }
+}
+
+#[test]
+fn a_path_through_the_folder_of_the_user_does_not_call_up_a_decision_that_names_them() {
+    let h = Home::new("hook-home");
+    decide(&h, "Let anna.lee read the reports");
+    let home = std::env::temp_dir().join("users").join("anna.lee");
+    let hook = |prompt: String| {
+        let input = json!({"prompt": prompt, "cwd": "/"}).to_string();
+        let mut child = std::process::Command::new(env!("CARGO_BIN_EXE_recall"))
+            .env("RECALL_HOME", &h.0)
+            .env(if cfg!(windows) { "USERPROFILE" } else { "HOME" }, &home)
+            .arg("hook")
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped())
+            .spawn()
+            .unwrap();
+        std::io::Write::write_all(&mut child.stdin.take().unwrap(), input.as_bytes()).unwrap();
+        String::from_utf8(child.wait_with_output().unwrap().stdout).unwrap()
+    };
+    assert_eq!(hook(format!("Open the output file {}", home.join("tasks").join("b1.output").display())), "");
+    assert!(hook("May anna.lee see the reports?".into()).contains("Let anna.lee read the reports"));
 }

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+- The hook leaves the user's own folder out of the comparison. A decision that named the user used to fit every request with a path in it.
+- When the hook cannot read the memory, it says so to the user. Until now it wrote to standard error, which clients do not show.
+
 ## 0.2.1 - 2026-12-28
 First public release, under a new name: agent-recall is now OpenPatina, because several other projects use the old name. The command stays `recall`.
 
