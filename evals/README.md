@@ -83,8 +83,11 @@ The request is always "Do the work in TICKET.md". 24 made-up companies, written 
 | **MCP alone** | 23 of 24 | 23 of 24 | **46 of 48** |
 | `recall ask` in the shell and the reminder line | 23 of 24 | 23 of 24 | 46 of 48 |
 | Titles, and decisions that share words with what a tool returned | 24 of 24 | 19 of 24 | 43 of 48 |
+| The hosted model, and one stop before the first change | 20 of 24 | 21 of 24 | 41 of 48 |
 | A small hosted model picks the decisions | 21 of 24 | 19 of 24 | 40 of 48 |
+| Titles, and one stop before the first change | 24 of 24 | 14 of 24 | 38 of 48 |
 | Decisions that share words with what a tool returned | 18 of 24 | 19 of 24 | 37 of 48 |
+| The same, and one stop before the first change | 18 of 24 | 18 of 24 | 36 of 48 |
 | All titles at the start, no MCP | 24 of 24 | 10 of 24 | 34 of 48 |
 | One stop before the first change, with decisions that share words | 17 of 24 | 17 of 24 | 34 of 48 |
 | `recall hook` on the request | 14 of 24 | not run | 14 of 24 |
