@@ -37,7 +37,7 @@ pub fn stored(r: &Record) -> String {
         out += &format!("\nproject {}", r.project);
     }
     if r.kind == DECISION && !r.source.is_empty() {
-        out += &format!("\nfile {}", r.source);
+        out += &format!("\nfile {}", crate::shell::path(&r.source));
     }
     out
 }

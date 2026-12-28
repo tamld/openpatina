@@ -14,9 +14,23 @@ pub fn word(text: &str) -> Option<String> {
     Some(format!("'{}'", text.replace('\'', r"'\''")))
 }
 
+/// A path for a reader. Windows adds `\\?\` to a path it has looked up, and many programs do not open that form.
+/// Paths of network shares keep it, because without it they would mean something else.
+pub fn path(full: &str) -> &str {
+    full.strip_prefix(r"\\?\").filter(|p| p.as_bytes().get(1) == Some(&b':')).unwrap_or(full)
+}
+
 #[cfg(test)]
 mod tests {
-    use super::word;
+    use super::{path, word};
+
+    #[test]
+    fn a_path_is_shown_as_people_write_it() {
+        assert_eq!(path(r"\\?\D:\shop\notes.md"), r"D:\shop\notes.md");
+        for same in [r"\\?\UNC\files\shop", r"\\files\shop", "/srv/shop", "notes.md", ""] {
+            assert_eq!(path(same), same);
+        }
+    }
 
     #[test]
     fn words_stay_words() {
