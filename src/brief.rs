@@ -66,7 +66,7 @@ fn brief(e: &Engine, project: &str) -> Result<String> {
         return Ok(String::new());
     }
     let today = clock::today();
-    let (mut active, mut overdue, mut failed) = (0, Vec::new(), Vec::new());
+    let (mut active, mut overdue, mut failed, mut shaken) = (0, Vec::new(), Vec::new(), Vec::new());
     for r in all.iter().filter(|r| r.status == "active") {
         active += 1;
         let head: Mapping = serde_norway::from_str(&r.body).unwrap_or_default();
@@ -76,9 +76,13 @@ fn brief(e: &Engine, project: &str) -> Result<String> {
         if e.store.history(&r.id)?.iter().any(|h| h.effect == "failed") {
             failed.push(r.id.as_str());
         }
+        if !e.store.lost_causes(&r.id)?.is_empty() {
+            shaken.push(r.id.as_str());
+        }
     }
     let mut out = format!("THIS PROJECT\n  {project}: {active} active decisions, {} replaced\n", all.len() - active);
-    for (label, ids) in [("overdue for review", &overdue), ("failed before", &failed)] {
+    for (label, ids) in [("overdue for review", &overdue), ("failed before", &failed), ("cause was replaced", &shaken)]
+    {
         if !ids.is_empty() {
             let _ = writeln!(out, "  {label}: {}", ids.len());
             ids.iter().take(SHOWN).for_each(|id| out.push_str(&format!("    {id}\n")));

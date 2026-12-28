@@ -35,4 +35,20 @@ impl Store {
         })?;
         Ok(steps.collect::<rusqlite::Result<_>>()?)
     }
+
+    /// Decisions that `id` rests on, directly or through others, and that were replaced.
+    /// The way up ends at a replaced one: what lies behind it is told where that one is read.
+    pub fn lost_causes(&self, id: &str) -> Result<Vec<String>> {
+        // UNION drops what was seen before, so a loop in files written by hand ends.
+        let sql = "WITH RECURSIVE c(id, status) AS (
+               SELECT ?1, 'active'
+               UNION
+               SELECT r.id, r.status FROM c
+               JOIN links l ON l.src = c.id AND l.rel = 'because_of'
+               JOIN records r ON r.id = l.dst AND r.deleted = 0
+               WHERE c.status <> 'superseded'
+             ) SELECT id FROM c WHERE status = 'superseded' ORDER BY id";
+        let mut st = self.db.prepare_cached(sql)?;
+        Ok(st.query_map([id], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?)
+    }
 }

@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- `because_of` names the earlier decisions that a decision rests on. When one of them, or one further up, was replaced, `ask`, the hook and `guide` say so. The decision stays active: the reader checks it.
 - The hook leaves the user's own folder out of the comparison. A decision that named the user used to fit every request with a path in it.
 - When the hook cannot read the memory, it says so to the user. Until now it wrote to standard error, which clients do not show.
 
