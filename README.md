@@ -64,7 +64,7 @@ curl -fsSL https://raw.githubusercontent.com/tamld/openpatina/main/scripts/insta
 irm https://raw.githubusercontent.com/tamld/openpatina/main/scripts/install.ps1 | iex
 ```
 
-**2. Store a first decision and find it again.** Run this inside a project.
+**2. Store a first decision and find it again.** Run this inside a project. There is one memory per user and machine; it keeps projects apart.
 
 ```sh
 recall decide --example > decision.json    # change it to a real choice of yours
@@ -75,12 +75,12 @@ recall ask queue
 **3. Connect your agent.** The first two only print the setup; you decide what goes into your settings. The third writes one file, `openpatina/SKILL.md`, into the folder you name.
 
 ```sh
-recall hook --config claude        # puts a matching decision in front of a request, at most two
 recall mcp --config claude         # tools for claude, codex or opencode, and a line for your AGENTS.md
+recall hook --config claude        # puts a matching decision in front of a request, at most two
 recall skill --install ~/.claude/skills
 ```
 
-Start with the hook if you use Claude Code: many models do not open a memory that they are only told about. For codex the hook is printed too, but it has not been tried there yet. For opencode there is none so far.
+Start with MCP. An agent that asks chooses the search words itself, so it finds a decision also when the request only says "do this ticket", or is written in another language. The hook sees nothing but the words of the request. Add it when your model does not ask by itself; smaller ones often do not. For codex the hook is printed too, but it has not been tried there yet. For opencode there is none so far.
 
 <details>
 <summary>Other ways to install, and how to check a download</summary>
@@ -101,6 +101,7 @@ Start with the hook if you use Claude Code: many models do not open a memory tha
 
 - **A plain folder of decision files already does a lot.** Over MCP, `recall` was no better than that.
 - **The hook does better than the folder** because it does not wait for the agent to look. Smaller models often do not look.
+- **That holds only when the request names the subject.** When it just points to a ticket, the hook stayed silent and gave 14 right results of 24, and MCP gave 46 of 48. One model was tested.
 - **We wrote the questions ourselves.** They show that the idea can work, not that it will in your project. Models, method and failures: [evals](evals/).
 
 ## Is it for you?
@@ -114,7 +115,7 @@ Start with the hook if you use Claude Code: many models do not open a memory tha
 ## Limits
 
 - **It cannot know that the world changed.** It says what to check. The agent checks.
-- **It compares words, not meaning.** It found the older decision on the same subject in 8 of 10 test pairs, with 1 false alarm in 10. The right note was in the top five for 34 of 42 English questions, and for 4 of 10 Vietnamese questions about English notes.
+- **It compares words, not meaning.** It found the older decision on the same subject in 8 of 10 test pairs, with 1 false alarm in 10. The right note was in the top five for 34 of 42 English questions, and for 4 of 10 Vietnamese questions about English notes. An agent that asks over MCP chooses English words itself, and was right on 10 of 12 Vietnamese tickets.
 - **It does not look for secrets yet.** Records are plain text, and every agent that asks can read them. Read [SECURITY.md](SECURITY.md) first.
 
 Speed, measured by us on one machine (Apple M4), with one million records and 100 sessions at once: 95% of searches took under 6 ms. [Repeat it yourself](docs/architecture.md#measurements).
