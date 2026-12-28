@@ -77,9 +77,17 @@ The system SHALL offer a hook that adds fitting decisions to a request, and MUST
 - **WHEN** a request shares its subject with a stored decision
 - **THEN** at most two decisions are added, with their conditions and warnings
 
-#### Scenario: The memory is broken or missing
-- **WHEN** the store cannot be read, or does not exist
+#### Scenario: The memory does not exist
+- **WHEN** nothing was stored yet
 - **THEN** the hook ends without output, and creates nothing
+
+#### Scenario: The memory is broken
+- **WHEN** the store or the event of the client cannot be read
+- **THEN** the request goes on, and the user is told that no decision was looked up
+
+#### Scenario: Paths of the user
+- **WHEN** a request contains a path through the user's own folder, and a decision names the user
+- **THEN** the name in the path does not count as a shared subject
 
 ### Requirement: Conditions that cannot be measured
 The answer SHALL say that such a decision is followed and that the unchecked condition is named.
