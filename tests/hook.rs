@@ -74,3 +74,13 @@ fn a_path_through_the_folder_of_the_user_does_not_call_up_a_decision_that_names_
     assert_eq!(hook(format!("Open the output file {}", home.join("tasks").join("b1.output").display())), "");
     assert!(hook("May anna.lee see the reports?".into()).contains("Let anna.lee read the reports"));
 }
+
+#[test]
+fn an_mcp_server_with_a_broken_memory_fails_to_start_instead_of_looking_empty() {
+    let h = Home::new("mcp-trouble");
+    std::fs::create_dir_all(&h.0).unwrap();
+    std::fs::write(h.0.join("records.sqlite"), "this is no database, but a file of the same name").unwrap();
+    let start = json!({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}).to_string();
+    let o = run_in(&std::env::temp_dir(), &h.0, &["mcp"], &format!("{start}\n"));
+    assert!(!o.status.success() && o.stdout.is_empty() && !o.stderr.is_empty(), "{}", text(&o));
+}
