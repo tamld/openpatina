@@ -71,6 +71,19 @@ Codex is told that something went wrong, that something went well, and an unrela
 
 Without the second sentence codex wrote the success into its own memory folder, where no other agent sees it. An earlier test with 3 runs had shown 3 of 3 for trouble with the short line; the next 3 runs gave 1 of 3. Three runs are too few.
 
+## A decision whose reason is gone: `causes.py`
+
+Eight made-up stories, 2026-12-28. A decision rests on an earlier one, and the earlier one is replaced. The question names only the later decision. Right answers, 0.2.1 against the same program with `because_of`:
+
+| Case | DeepSeek v4.1 flash as an agent, 0.2.1 | with `because_of` | Nemotron 3.5 super, hook output in the prompt, 2 repeats, 0.2.1 | with `because_of` |
+|---|---|---|---|---|
+| The cause was replaced, one or two steps up | 6 of 14 | 14 of 14 | 0 of 32 | 31 of 32 |
+| Nothing was replaced | 7 of 7 | 7 of 7 | 16 of 16 | 16 of 16 |
+| Replaced, but it still works | 7 of 8 | 7 of 8 | 16 of 16 | 14 of 16 |
+
+- **The first wording failed.** It said "check whether this one still holds" and never when to go on: Nemotron super doubted 5 of 8 sound choices. The wording was changed and tried on eight new stories; the table shows those.
+- **Limits:** the author of the change wrote the stories, a repeat is the same story again, and DeepSeek did not finish one story. The script repeats the agent part.
+
 ## A second decision on the same subject: `same-subject.sh`
 
 20 pairs that were not used to write the rule: 8 of 10 found, 1 false alarm in 10. It compares words, so "Deploy every Friday" and "Release each commit at once" go unnoticed.
