@@ -53,7 +53,12 @@ fn run(cli: Cli) -> Result<()> {
         // A memory in trouble must never stand between the user and the agent.
         match stdin().and_then(|input| hook::reply(&dir, &input)) {
             Ok(reply) => print!("{}", reply.unwrap_or_default()),
-            Err(e) => eprintln!("recall hook: {e}"),
+            // Standard error of a hook that succeeds is not shown, and a broken memory must not look like an empty one.
+            Err(e) => {
+                eprintln!("recall hook: {e}");
+                let text = format!("OpenPatina is in trouble, no decision was looked up for this request: {e}");
+                print!("{}", serde_json::json!({"systemMessage": text}));
+            }
         }
         return Ok(());
     }
