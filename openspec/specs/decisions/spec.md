@@ -77,3 +77,19 @@ The system MUST store exactly one of several equal decisions that arrive at the 
 #### Scenario: Eight agents at once
 - **WHEN** eight agents store the same decision at the same moment
 - **THEN** one succeeds, seven are told that it exists, and the stored text is that of the winner
+
+### Requirement: A lost cause is shown
+The system SHALL warn a reader of an active decision when a decision it rests on, directly or through others, was replaced.
+
+#### Scenario: Cause was replaced
+- **WHEN** a decision names another one in `because_of` and that one is replaced as `expired` or `was_wrong`
+- **THEN** the answer names the cause, what replaced it and the reason
+- **AND** the decision stays active
+
+#### Scenario: All causes hold
+- **WHEN** no decision further up was replaced
+- **THEN** there is no warning
+
+#### Scenario: Unknown or replaced cause
+- **WHEN** `because_of` names an unknown record or a decision that was already replaced
+- **THEN** the new decision is refused
