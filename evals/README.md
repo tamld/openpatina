@@ -71,6 +71,34 @@ Codex is told that something went wrong, that something went well, and an unrela
 
 Without the second sentence codex wrote the success into its own memory folder, where no other agent sees it. An earlier test with 3 runs had shown 3 of 3 for trouble with the short line; the next 3 runs gave 1 of 3. Three runs are too few.
 
+## A request that only points to a ticket: `delivery.py`
+
+The request is always "Do the work in TICKET.md". 24 made-up companies, written by a model that was not told what is compared: 12 tickets need the decision, 6 of them share few words with it; in 6 its condition has ended; in 6 it is about something else. DeepSeek v4.1 flash in opencode, 2026-12-29, 648 runs, rules fixed before them. Right results:
+
+| How decisions arrive | 5 decisions stored | 205 stored | Together |
+|---|---|---|---|
+| MCP and all titles at the start | 24 of 24 | 23 of 24 | 47 of 48 |
+| MCP and the reminder line | 24 of 24 | 23 of 24 | 47 of 48 |
+| MCP, and one stop before the first change | 24 of 24 | 23 of 24 | 47 of 48 |
+| **MCP alone** | 23 of 24 | 23 of 24 | **46 of 48** |
+| `recall ask` in the shell and the reminder line | 23 of 24 | 23 of 24 | 46 of 48 |
+| Titles, and decisions that share words with what a tool returned | 24 of 24 | 19 of 24 | 43 of 48 |
+| A small hosted model picks the decisions | 21 of 24 | 19 of 24 | 40 of 48 |
+| Decisions that share words with what a tool returned | 18 of 24 | 19 of 24 | 37 of 48 |
+| All titles at the start, no MCP | 24 of 24 | 10 of 24 | 34 of 48 |
+| One stop before the first change, with decisions that share words | 17 of 24 | 17 of 24 | 34 of 48 |
+| `recall hook` on the request | 14 of 24 | not run | 14 of 24 |
+
+- **Nothing added to MCP helped measurably.** No addition was better than MCP alone (exact McNemar test, p = 1), so the simplest way is the recommended one. MCP alone and MCP with titles were run two more times: over all three, 137 and 142 of 144 (p = 0.18, and three runs of one ticket are not three tickets). The titles may help a little; that is not shown.
+- **The hook never spoke,** because the request names no subject. Its 14 right results are 12 tickets that need no memory and 2 by chance.
+- **Comparing words is not enough.** On tickets with few shared words these ways were right 2 or 3 times of 12, MCP 10 times.
+- **A list of titles does not grow well.** With five decisions it held the whole text, with 205 only titles, and the agent followed titles whose condition had ended.
+- **Another language:** the 12 tickets that need the decision, in Vietnamese, decisions in English, 205 stored: MCP 10 of 12, MCP with titles 12 of 12, the hook 3 of 12.
+- **Limits:** one model, one kind of task, made-up tickets. Most of what still went wrong was one ticket: the agent found the decision and read its condition differently.
+- **Thrown away:** runs in which the agent could read the test itself, or in which a part under test was wired wrongly. They were repeated.
+
+The script has the ways hook, list, MCP and their combinations; the others were one-off plugins.
+
 ## A decision whose reason is gone: `causes.py`
 
 Eight made-up stories, 2026-12-28. A decision rests on an earlier one, and the earlier one is replaced. The question names only the later decision. Right answers, 0.2.1 against the same program with `because_of`:

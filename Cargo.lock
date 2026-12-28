@@ -697,7 +697,7 @@ checksum = "269bca4c2591a28585d6bf10d9ed0332b7d76900a1b02bec41bdc3a2cdcda107"
 
 [[package]]
 name = "openpatina"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "clap",
  "rusqlite",

@@ -19,7 +19,7 @@ Knowledge can be looked up again. Memory cannot: nobody else was there. Four thi
 - A service that records everything produces a log. A choice needs somebody who says why.
 - A background service can die unseen. A command fails in front of the one who asks.
 
-The price: an agent that does not ask gets nothing. Many models ask when their instruction file says so; some do not. For them the harness can call the tool: `recall hook` runs before a request and speaks only when a decision fits. It is still one call that ends, not a watcher. The MCP server is the same tool behind another door; it lives and dies with the session.
+The price: an agent that does not ask gets nothing. Many models ask when their instruction file says so; some do not. For them the harness can call the tool: `recall hook` runs before a request and speaks only when a decision fits. It helps only when the request itself names the subject ([measured](../evals/README.md#a-request-that-only-points-to-a-ticket-deliverypy)). It is still one call that ends, not a watcher. The MCP server is the same tool behind another door; it lives and dies with the session.
 
 ## Rules
 
