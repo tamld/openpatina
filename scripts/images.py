@@ -49,7 +49,7 @@ class Picture:
                  f'<circle cx="79" cy="26" r="9.5" fill="{self.c["copper"]}"/></g>')
 
     def save(self, suffix=""):
-        (OUT / f"{self.name}{suffix}.svg").write_text("\n".join(self.parts) + "\n</svg>\n")
+        (OUT / f"{self.name}{suffix}.svg").write_text("\n".join(self.parts) + "\n</svg>\n", encoding="utf-8", newline="\n")
 
 
 def banner(c):
