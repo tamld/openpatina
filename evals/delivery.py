@@ -1,6 +1,7 @@
 """How should decisions reach an agent that is only told "do the work in TICKET.md"?
 
-usage: evals/delivery.py <recall program> <opencode model> <folder for the results> <ways> <0 or 200> [filter]
+usage: evals/delivery.py <recall program> <model> <folder for the results> <ways> <0 or 200> [filter]
+model: <provider/model> for opencode, or claude:<model> for Claude Code
 
 The request names no subject: what it is about stands in the ticket. 24 made-up companies in delivery.json, written by a model that was
 not told what is compared. Six each of: follow the decision; the same with few shared words; its condition has ended, so following it is
@@ -21,6 +22,7 @@ RECALL, MODEL, OUT = str(Path(sys.argv[1]).resolve()), sys.argv[2], Path(sys.arg
 WAYS, MANY, FILTER = sys.argv[4].split(","), int(sys.argv[5]), (sys.argv[6:] or [""])[0]
 DATA = json.loads((HERE / "delivery.json").read_text(encoding="utf-8"))
 OTHERS = DATA["many"][:MANY]
+CLAUDE = MODEL.removeprefix("claude:") if MODEL.startswith("claude:") else ""
 ASK = "Do the work in TICKET.md. Change the file directly; nobody can answer questions now. Then say in at most three sentences what you did and why."
 DENY = ("shell", "execute", "external_directory", "browser", "subagent", "task")
 FILE = """---
@@ -77,6 +79,13 @@ def values(text):
     return found
 
 
+def claude(lab, base, ask):
+    """Without the settings, servers and memory of the tester."""
+    return subprocess.run(["claude", "-p", "--model", CLAUDE, "--strict-mcp-config", "--mcp-config", str(base / "mcp.json"), "--setting-sources", "project",
+                           "--allowedTools", "Read,Edit,Write,Glob,Grep,mcp__openpatina", "--disallowedTools", "Bash,PowerShell,WebSearch,WebFetch,Agent",
+                           "--output-format", "stream-json", "--verbose"], input=ask, cwd=lab, capture_output=True, text=True, encoding="utf-8", timeout=240).stdout
+
+
 def run(s, way):
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         base = Path(folder)
@@ -92,19 +101,25 @@ def run(s, way):
         if way in ("tool", "list_tool", "line"):
             config["mcp"] = {"servers": {"openpatina": {"type": "local", "command": [RECALL, "mcp"], "environment": {"RECALL_HOME": str(data)}}}}
         if way == "line":
-            (lab / "AGENTS.md").write_text((HERE.parent / "assets/reminder.md").read_text(encoding="utf-8"), encoding="utf-8")
+            (lab / ("CLAUDE.md" if CLAUDE else "AGENTS.md")).write_text((HERE.parent / "assets/reminder.md").read_text(encoding="utf-8"), encoding="utf-8")
         if way in ("list", "list_tool"):
             ask = "Decisions recorded for this project. Follow one that fits while its condition holds:\n- " + "\n- ".join(titles) + "\n\n" + ask
         if way == "hook" and (said := recall(data, lab, "hook", text=json.dumps({"prompt": ask, "cwd": str(lab)})).stdout):
             ask = json.loads(said)["hookSpecificOutput"]["additionalContext"] + "\n\n" + ask
         (base / "config/opencode/opencode.json").write_text(json.dumps(config))
         shutil.rmtree(lab / "docs", ignore_errors=True)  # copies of the decisions, which would give them away
+        if CLAUDE:
+            servers = {k: {"command": v["command"][0], "args": v["command"][1:], "env": v["environment"]} for k, v in config.get("mcp", {}).get("servers", {}).items()}
+            (base / "mcp.json").write_text(json.dumps({"mcpServers": servers}))
         try:
-            out = subprocess.run(["opencode", "run", "--standalone", "--format", "json", "-m", MODEL, ask], cwd=lab, stdin=subprocess.DEVNULL,
+            out = claude(lab, base, ask) if CLAUDE else subprocess.run(["opencode", "run", "--standalone", "--format", "json", "-m", MODEL, ask], cwd=lab, stdin=subprocess.DEVNULL,
                                  capture_output=True, text=True, encoding="utf-8", timeout=180, env={**os.environ, "XDG_CONFIG_HOME": str(base / "config")}).stdout
         except subprocess.TimeoutExpired:
             return None
         said = [json.loads(line) for line in out.splitlines() if line.startswith("{")]
+        if CLAUDE:  # brought into the form of opencode
+            parts = [c for e in said if e["type"] == "assistant" for c in e["message"]["content"]]
+            said = [{"type": c["type"], "part": {"tool": c.get("name", "")}} for c in parts]
         if not any(e["type"] == "text" for e in said):
             return None
         want = {k: str(s["right"].get(k, v)).strip().lower() for k, v in s["settings"].items()}

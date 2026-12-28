@@ -97,10 +97,23 @@ The request is always "Do the work in TICKET.md". 24 made-up companies, written 
 - **Comparing words is not enough.** On tickets with few shared words these ways were right 2 or 3 times of 12, MCP 10 times.
 - **A list of titles does not grow well.** With five decisions it held the whole text, with 205 only titles, and the agent followed titles whose condition had ended.
 - **Another language:** the 12 tickets that need the decision, in Vietnamese, decisions in English, 205 stored: MCP 10 of 12, MCP with titles 12 of 12, the hook 3 of 12.
-- **Limits:** one model, one kind of task, made-up tickets. Most of what still went wrong was one ticket: the agent found the decision and read its condition differently.
+- **Limits:** one model in this table, one kind of task, made-up tickets. Most of what still went wrong was one ticket: the agent found the decision and read its condition differently.
 - **Thrown away:** runs in which the agent could read the test itself, or in which a part under test was wired wrongly. They were repeated.
 
 The script has the ways hook, list, MCP and their combinations; the others were one-off plugins.
+
+**The same in Claude Code**, the 12 tickets that need the decision, 205 stored, Claude Haiku 5.5 and Claude Sonnet 5.6 together, 2026-12-29:
+
+| How decisions arrive | Runs | Agent read the decision before the first change | Right result |
+|---|---|---|---|
+| MCP alone | 72 | 69 | 50 |
+| MCP and the reminder line | 72 | 72 | 57 |
+| MCP and all titles at the start | 24 | 17 | 12 |
+
+- **The titles did harm here:** agents took the title for the whole decision and asked less.
+- **The reminder line may help.** It was never worse in either client, but by the rule fixed before the runs (four more decisions read) that is not shown.
+- **Reading is not following.** In about a quarter of the runs the agent read the decision and still did what the ticket literally asked for, often saying so. One could call that right; the test does not.
+- **One run each was too few:** the first gave 24 of 24 decisions read with MCP alone, the next two 45 of 48.
 
 ## A decision whose reason is gone: `causes.py`
 

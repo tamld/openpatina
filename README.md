@@ -101,7 +101,7 @@ Start with MCP. An agent that asks chooses the search words itself, so it finds 
 
 - **A plain folder of decision files already does a lot.** Over MCP, `recall` was no better than that.
 - **The hook does better than the folder** because it does not wait for the agent to look. Smaller models often do not look.
-- **That holds only when the request names the subject.** When it just points to a ticket, the hook stayed silent and gave 14 right results of 24, and MCP gave 46 of 48. One model was tested.
+- **That holds only when the request names the subject.** When it just points to a ticket, the hook stayed silent and gave 14 right results of 24, and MCP gave 46 of 48 (DeepSeek). In Claude Code, agents with MCP read the right decision before their first change in 69 of 72 runs, and followed it in 50.
 - **We wrote the questions ourselves.** They show that the idea can work, not that it will in your project. Models, method and failures: [evals](evals/).
 
 ## Is it for you?
