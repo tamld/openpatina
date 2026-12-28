@@ -64,7 +64,9 @@ fn handle(s: &mut Session, m: &Value) -> Option<Value> {
             if let Some(name) = params["clientInfo"]["name"].as_str() {
                 s.actor = name.to_owned();
             }
-            let brief = brief::at(s.dir, s.here).unwrap_or_default();
+            // The agent must not take a broken memory for an empty one.
+            let brief = brief::at(s.dir, s.here)
+                .unwrap_or_else(|e| format!("THE MEMORY CANNOT BE READ. Tell your user: {e}\n"));
             let asked = params["protocolVersion"].as_str().unwrap_or_default();
             json!({
                 "protocolVersion": if VERSIONS.contains(&asked) { asked } else { VERSIONS[0] },
