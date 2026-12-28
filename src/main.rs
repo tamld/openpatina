@@ -12,7 +12,7 @@ use cli::{Cli, Command};
 use openpatina::engine::Engine;
 use openpatina::fault::{self, not_found};
 use openpatina::record::Record;
-use openpatina::{Result, answer, brief, decide, facts, home, hook, import, index, mcp, project, uses, view};
+use openpatina::{Result, answer, brief, decide, facts, home, hook, import, index, mcp, project, shell, uses, view};
 use serde_json::json;
 
 fn main() -> ExitCode {
@@ -97,11 +97,12 @@ fn run(cli: Cli) -> Result<()> {
             let d =
                 serde_json::from_str(&text).map_err(|e| format!("{e}; `recall decide --example` prints the format"))?;
             let r = decide::record_here(&mut e, d, to.as_deref(), here.as_ref())?;
-            say(facts::stored(&r), json!({"id": r.id, "project": r.project, "file": r.source}));
+            say(facts::stored(&r), json!({"id": r.id, "project": r.project, "file": shell::path(&r.source)}));
         }
         Command::Used { id, effect, note, actor } => {
             let file = uses::used(&e, &id, &effect, &note, &actor)?;
-            let also = file.as_ref().map(|f| format!(", also in {f}")).unwrap_or_default();
+            let file = file.as_deref().map(shell::path);
+            let also = file.map(|f| format!(", also in {f}")).unwrap_or_default();
             say(format!("noted{also}"), json!({"id": id, "effect": effect, "file": file}));
         }
         Command::Add { jsonl: true, .. } => {

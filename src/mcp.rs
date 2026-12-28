@@ -11,7 +11,7 @@ use crate::engine::Engine;
 use crate::fault::not_found;
 use crate::project::Project;
 use crate::record::{Record, Scope};
-use crate::{Result, answer, brief, decide, facts, uses, view};
+use crate::{Result, answer, brief, decide, facts, shell, uses, view};
 
 const VERSIONS: [&str; 4] = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 
@@ -121,7 +121,7 @@ fn call(s: &mut Session, name: &str, args: Value) -> Result<String> {
         }
         "decision_used" => {
             let file = uses::used(e, &text("id"), &text("effect"), &text("note"), &s.actor)?;
-            Ok(file.map_or("noted".into(), |f| format!("noted, also in {f}")))
+            Ok(file.map_or("noted".into(), |f| format!("noted, also in {}", shell::path(&f))))
         }
         other => Err(format!("unknown tool: {other}").into()),
     }
