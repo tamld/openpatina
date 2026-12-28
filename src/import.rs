@@ -151,11 +151,10 @@ fn note(id: &str, project: &str, file: &Path, text: &str, names: &HashMap<String
     if let Some(to) = names.get(&get("supersedes")) {
         links.push(Link { rel: "supersedes".into(), to: to.clone() });
     }
-    if let Some(Value::Sequence(evidence)) = head.get("evidence").filter(|_| is_decision) {
-        links.extend(evidence.iter().map(|e| Link { rel: "evidence".into(), to: plain(e) }));
-    }
-    if let Some(Value::Sequence(others)) = head.get("coexists_with").filter(|_| is_decision) {
-        links.extend(others.iter().map(|id| Link { rel: "coexists_with".into(), to: plain(id) }));
+    for rel in ["evidence", "coexists_with", "because_of"] {
+        if let Some(Value::Sequence(to)) = head.get(rel).filter(|_| is_decision) {
+            links.extend(to.iter().map(|to| Link { rel: rel.into(), to: plain(to) }));
+        }
     }
     let tags: Vec<String> = match head.get("tags") {
         Some(Value::Sequence(t)) => t.iter().map(plain).collect(),

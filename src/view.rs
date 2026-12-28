@@ -12,6 +12,7 @@ use crate::{Result, clock};
 const BUDGET: usize = 3400;
 const PREVIEW: usize = 280;
 const LINES: usize = 16;
+const CAUSES: usize = 3;
 
 #[derive(Default, Serialize)]
 pub struct View {
@@ -103,6 +104,9 @@ fn item(e: &Engine, r: Record, score: f32, left: usize) -> Result<(bool, Item)> 
                 plain(get("review_by"))
             ));
         }
+        if r.status != "superseded" {
+            causes(e, &r.id, &mut warnings)?;
+        }
         if let Some(bad) = history.iter().rev().find(|h| h.effect == "failed") {
             warnings.push(format!("FAILED on {} ({}): {}", plain(&bad.day), plain(&bad.actor), plain(&bad.note)));
         }
@@ -115,6 +119,31 @@ fn item(e: &Engine, r: Record, score: f32, left: usize) -> Result<(bool, Item)> 
     let (id, title, status) = (plain(&id), plain(&title), plain(&status));
     let (project, created) = (plain(&project), plain(&created));
     Ok((decision, Item { id, title, status, project, created, score, warnings, history, text, shortened }))
+}
+
+/// What was replaced under a decision that is itself still active. Whether it still holds, the reader must find out.
+fn causes(e: &Engine, id: &str, warnings: &mut Vec<String>) -> Result<()> {
+    let lost = e.store.lost_causes(id)?;
+    for cause in lost.iter().take(CAUSES) {
+        let by = e.store.replaced_by(cause)?.map(|id| format!(" by {}", plain(&id))).unwrap_or_default();
+        let body = e.store.by_id(cause)?.map(|r| r.body).unwrap_or_default();
+        let head: Mapping = serde_norway::from_str(&body).unwrap_or_default();
+        let why = match head.get("superseded_reason").and_then(|v| v.as_str()) {
+            Some("expired") => ": its conditions ended",
+            Some("was_wrong") => ": it was never right",
+            _ => "",
+        };
+        warnings.push(format!(
+            "CAUSE REPLACED: this rests on {}, which was replaced{by}{why}. \
+             Does the choice still work without it? If what you measured shows that, follow it and say so; if not, or if you cannot tell, check first",
+            plain(cause)
+        ));
+    }
+    if lost.len() > CAUSES {
+        let more = lost.len() - CAUSES;
+        warnings.push(format!("CAUSE REPLACED: {more} more; trace {} shows what this rests on", plain(id)));
+    }
+    Ok(())
 }
 
 /// The whole decision if it fits, otherwise the parts without which it must not be followed.

@@ -282,6 +282,14 @@
               "type": "string"
             },
             "description": "Ids of active decisions on the same subject that stay valid under their own conditions"
+          },
+          "because_of": {
+            "type": "array",
+            "maxItems": 12,
+            "items": {
+              "type": "string"
+            },
+            "description": "Ids of earlier active decisions that this one rests on. When one of them is replaced, readers of this one are told to check it again"
           }
         },
         "required": [

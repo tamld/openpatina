@@ -40,6 +40,9 @@ pub struct Decision {
     /// Active decisions about the same thing that stay valid under their own conditions.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub coexists_with: Vec<String>,
+    /// Earlier decisions that this one rests on. When one is replaced, this one must be checked again.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub because_of: Vec<String>,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -121,6 +124,12 @@ impl Decision {
         }
         if !self.review_by.is_empty() && !clock::is_date(&self.review_by) {
             out.push("review_by: a date, YYYY-MM-DD".into());
+        }
+        if self.because_of.len() > 12 || self.because_of.iter().any(|id| id.trim().is_empty()) {
+            out.push("because_of: at most 12 ids of earlier decisions".into());
+        }
+        if !self.supersedes.is_empty() && self.because_of.contains(&self.supersedes) {
+            out.push("because_of: a decision cannot rest on the one it replaces; name what made you change it".into());
         }
         if !self.supersedes.is_empty() && !REASONS.contains(&self.supersedes_reason.as_str()) {
             out.push(

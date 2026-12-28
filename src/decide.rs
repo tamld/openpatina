@@ -51,7 +51,8 @@ pub fn record(e: &mut Engine, d: &Decision, folder: Option<&Path>) -> Result<Rec
     }
     let decision = |id: &String| e.store.by_id(id)?.filter(|r| r.kind == DECISION).ok_or_else(|| not_found(id));
     let old = if d.supersedes.is_empty() { None } else { Some(decision(&d.supersedes)?) };
-    if let Some(old) = old.as_ref().filter(|o| o.status == "superseded") {
+    let causes = d.because_of.iter().map(decision).collect::<Result<Vec<_>>>()?;
+    if let Some(old) = old.iter().chain(&causes).find(|o| o.status == "superseded") {
         let by = e.store.replaced_by(&old.id)?.unwrap_or_default();
         return Err(fault("exists", format!("{} was already replaced by {by}; read that one first", old.id)));
     }
@@ -72,6 +73,7 @@ pub fn record(e: &mut Engine, d: &Decision, folder: Option<&Path>) -> Result<Rec
     let link = |rel: &str, to: &String| Link { rel: rel.into(), to: to.clone() };
     let mut links: Vec<Link> = d.evidence.iter().map(|e| link("evidence", e)).collect();
     links.extend(d.coexists_with.iter().map(|id| link("coexists_with", id)));
+    links.extend(d.because_of.iter().map(|id| link("because_of", id)));
     if old.is_some() {
         links.push(link("supersedes", &d.supersedes));
     }
