@@ -15,7 +15,7 @@ Bug reports and measurements help most, above all: **a case in which recall led 
 
 4. A change to search needs new numbers from `examples/load.rs` and `examples/accuracy.rs`. A claim in the docs needs a way to repeat it.
 5. A bug fix comes with a test that fails without it.
-6. Files stay under 200 lines. English only. [Conventional commits](https://www.conventionalcommits.org).
+6. Files stay under 200 lines. English only. Names of commits and branches: [docs/naming.md](docs/naming.md).
 
 Agents that work here find the same rules in [AGENTS.md](AGENTS.md).
 
@@ -31,7 +31,7 @@ Agents that work here find the same rules in [AGENTS.md](AGENTS.md).
 
 ## Release
 
-1. Set the version in `Cargo.toml` and write the entry in `CHANGELOG.md`; merge to `main`.
+1. Choose the number by [docs/naming.md](docs/naming.md): nearly always the third one, plus one. Set it in `Cargo.toml` and write the entry in `CHANGELOG.md`; merge to `main`.
 2. `gh workflow run release.yml` builds, installs and tries every file without publishing.
 3. `git tag v0.2.1 && git push origin v0.2.1`. The workflow refuses a tag that is not on `main` or does not match the version.
 4. It publishes only when all files are there, then installs the published files on three systems and checks signature and origin. By hand: `scripts/verify-release.sh v0.2.1`.
