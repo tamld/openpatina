@@ -5,6 +5,8 @@ import re
 import subprocess
 import sys
 
+import names
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 LONG = {"Cargo.lock", "assets/mcp-tools.json"}
 # Word rules are about letters of other languages, so these two contain some.
@@ -59,6 +61,7 @@ locked = re.search(r'name = "openpatina"\nversion = "(.+)"', (ROOT / "Cargo.lock
 logged = re.search(r"^## (\S+) - \d{4}-\d\d-\d\d$", (ROOT / "CHANGELOG.md").read_text(encoding="utf-8"), re.M)[1]
 if not version == locked == logged:
     problems.append(f"version: Cargo.toml {version}, Cargo.lock {locked}, first entry of CHANGELOG.md {logged}")
+problems += names.problems(ROOT, git)
 
 pictures = ROOT / "docs/images"
 before = {p.name: p.read_bytes() for p in pictures.iterdir()}

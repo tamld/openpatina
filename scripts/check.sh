@@ -18,6 +18,7 @@ export OPENSPEC_TELEMETRY=0 DO_NOT_TRACK=1 npm_config_ignore_scripts=true
 if command -v pnpm >/dev/null; then npx="pnpm dlx"; else npx="npx --yes"; fi
 if command -v uvx >/dev/null; then zizmor="uvx zizmor@1.33.1"; else zizmor="pipx run zizmor==1.33.1"; fi
 
+run python3 python3 scripts/test_names.py
 run python3 python3 scripts/check.py
 run shellcheck shellcheck -S warning scripts/*.sh evals/*.sh
 run actionlint actionlint

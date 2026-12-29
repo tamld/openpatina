@@ -15,7 +15,7 @@ One check is required to merge: **CI Gate**. It is green only when every job it 
 | Job | Runs | Contents |
 |---|---|---|
 | `scope` | always | Reads the list of changed files. Only text: no tests. Scripts, versions or release workflows: also `build`. Unknown files count as code |
-| `check` | always | `scripts/check.sh`: length of files, English, links, pictures, versions, shell, workflows, keys in the whole history, licenses, specs |
+| `check` | always | `scripts/check.sh`: length of files, English, links, pictures, versions, names, shell, workflows, keys in the whole history, licenses, specs |
 | `test` | for code | Format, clippy, tests, the oldest supported Rust, our own decisions through `recall`, and a load test in which half of the sessions are killed |
 | `build` | for release files | Packs for five systems, unpacks, installs, and tries to install broken files. The file for macOS is used on an Intel Mac here, on Apple silicon after a release |
 
