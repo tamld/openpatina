@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- `recall doctor` checks for Claude Code, codex and opencode whether the memory is in their settings, starts and answers, and whether they are told to ask it. `recall doctor --fix` adds what is missing through the clients' own commands. It replaces nothing.
+
 ## 0.2.2 - 2026-12-29
 A decision can name what it rests on, and the advice how to connect an agent has changed.
 

@@ -8,7 +8,7 @@
 |---|---|
 | Use the memory in some project | `recall guide` explains all commands and shows what is open in that project. No `recall`? Ask your user before you install it; the commands are in [README.md](README.md#try-it) |
 | Tell your user whether it fits | [README.md](README.md): "Does it help?", "Is it for you?", "Limits". Do not leave out the limits |
-| Set it up in an agent | `recall hook --config claude`, `recall mcp --config <claude, codex or opencode>`. They only print. Show your user what you would change in their settings |
+| Set it up in an agent | `recall doctor` says what is missing and changes no settings. Ask your user before `recall doctor --fix`: it adds to the settings of their clients. By hand: `recall mcp --config <claude, codex or opencode>`, `recall hook --config claude` |
 | Know why something is the way it is | Read [docs/decisions](docs/decisions/). To search them, run `recall import docs/decisions --project openpatina` once, then `recall ask "<keywords>"` |
 | Change this repository | The rules below |
 

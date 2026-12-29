@@ -119,6 +119,19 @@ pub enum Command {
     Reindex,
     /// When to use which command, and what is open in this project; for agents
     Guide,
+    /// Check that the agents on this machine can reach the memory and are told to ask it
+    #[command(
+        after_help = "Without --fix nothing is changed. Examples:\n  recall doctor\n  recall doctor --fix --client codex"
+    )]
+    Doctor {
+        /// Add what is missing: the MCP server through the client's own command, the reminder at the end of its
+        /// instruction file for all projects. What is there stays, with a copy of each file next to it
+        #[arg(long)]
+        fix: bool,
+        /// Only this client; can be given more than once [default: all that are installed]
+        #[arg(long, value_enum)]
+        client: Vec<Client>,
+    },
     /// Print the skill file, or install it into a skills folder
     Skill {
         /// For example ~/.claude/skills or ~/.codex/skills
