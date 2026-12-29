@@ -72,7 +72,14 @@ recall decide decision.json
 recall ask queue
 ```
 
-**3. Connect your agent.** The first two only print the setup; you decide what goes into your settings. The third writes one file, `openpatina/SKILL.md`, into the folder you name.
+**3. Connect your agents.** `doctor` looks at Claude Code, codex and opencode: is the memory in their settings, does it answer, are they told to ask it? With `--fix` it adds what is missing and leaves the rest alone.
+
+```sh
+recall doctor                     # changes no settings
+recall doctor --fix               # adds the MCP server and a line in the instruction file for all your projects
+```
+
+By hand: the first two print the setup, the third writes one file, `openpatina/SKILL.md`, into the folder you name.
 
 ```sh
 recall mcp --config claude         # tools for claude, codex or opencode, and a line for your AGENTS.md

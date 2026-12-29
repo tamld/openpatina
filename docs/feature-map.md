@@ -20,6 +20,7 @@ Status: **done** is tested, **next** is specified in `openspec/changes`, **later
 | The same in codex | `hook --config codex` | | built, not yet tried inside codex |
 | The same in opencode | | | next |
 | Learn the tool without a README | `guide`, `--help` | instructions, tool texts | done |
+| Be connected to every client, and know when it is not | `doctor`, `doctor --fix` | | done |
 | Install as a skill | `skill --install` | | done |
 | Bring in existing notes | `import` | | done |
 | Structured output | `--json` | | done |

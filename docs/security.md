@@ -15,6 +15,7 @@ recall is made for one person on one machine. This page says what protects the d
 - An imported folder cannot replace or remove a record that came from somewhere else; it is named and left out.
 - Every change is checked for keys, and every week for known faults in the parts recall is built from. Versions are fixed in `Cargo.lock`, for CI by commit or checksum.
 - `recall mcp --config` prints a setup and changes no file.
+- `recall doctor` starts the program in a client's settings only when it is `recall` itself. Settings change only with `--fix`, which adds and never replaces, and leaves a copy of each file next to it. Such a copy can hold keys, like the file itself.
 - `recall hook` only reads, adds at most two decisions, and says that they can be ignored. It is off until the user adds it.
 
 ## Not yet (`openspec/changes/harden-security`)

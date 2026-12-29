@@ -1,6 +1,10 @@
 mod args;
 mod cli;
 mod clients;
+mod connect;
+mod doctor;
+mod probe;
+mod reminder;
 
 use std::collections::BTreeMap;
 use std::io::Read;
@@ -46,6 +50,13 @@ fn run(cli: Cli) -> Result<()> {
         Command::Skill { install } => return show(&clients::skill(install.as_deref())?),
         Command::Mcp { config: Some(client) } => return show(&clients::config(*client)?),
         Command::Hook { config: Some(client) } => return show(&clients::hook(*client)?),
+        Command::Doctor { fix, client } => {
+            // The report is on standard output already; only the exit code is left to say.
+            if !doctor::run(client, *fix, cli.json, cli.home.as_deref())? {
+                std::process::exit(1);
+            }
+            return Ok(());
+        }
         _ => {}
     }
     let dir = cli.home.map_or_else(home::default_dir, Ok)?;
@@ -165,7 +176,7 @@ fn run(cli: Cli) -> Result<()> {
             );
         }
         Command::Mcp { .. } => mcp::serve(&mut e, &dir, here.as_ref())?,
-        Command::Guide | Command::Skill { .. } | Command::Hook { .. } => {}
+        Command::Guide | Command::Skill { .. } | Command::Hook { .. } | Command::Doctor { .. } => {}
     }
     Ok(())
 }
