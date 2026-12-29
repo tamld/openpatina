@@ -1,7 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.2.3 - 2026-12-29
+The agents on a machine can be checked and connected with one command.
+
 - `recall doctor` checks for Claude Code, codex and opencode whether the memory is in their settings, starts and answers, and whether they are told to ask it. `recall doctor --fix` adds what is missing through the clients' own commands. It replaces nothing.
+- Codex does not pass `RECALL_HOME` on, so its agents could use another memory than your shell. `recall doctor` finds that; with `--fix` a new entry names the folder.
 
 ## 0.2.2 - 2026-12-29
 A decision can name what it rests on, and the advice how to connect an agent has changed.
