@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.4 - 2027-01-01
 Move a memory to another machine with `recall export memory.jsonl` and `recall import --jsonl memory.jsonl`.
 
 - The file keeps links and every reported use. With `--project`, export names links that point outside the file. Secrets are not filtered.
