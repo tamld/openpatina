@@ -25,6 +25,7 @@
 | `read_only` | Opens the memory where writing is not allowed, for example in an agent sandbox |
 | `trace`, `lists` | Follow links in both directions; plain lists from the store |
 | `import` | Mirrors a folder of Markdown |
+| `transfer` | [Move a memory](transfer.md) in one SQLite snapshot, restore it in one transaction |
 | `cli`, `mcp`, `answer` | The ways in, and how an answer looks |
 
 ## How a write and a search work

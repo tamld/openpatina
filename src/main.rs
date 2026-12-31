@@ -3,6 +3,7 @@ mod cli;
 mod clients;
 mod connect;
 mod doctor;
+mod files;
 mod probe;
 mod reminder;
 
@@ -16,7 +17,7 @@ use cli::{Cli, Command};
 use openpatina::engine::Engine;
 use openpatina::fault::{self, not_found};
 use openpatina::record::Record;
-use openpatina::{Result, answer, brief, decide, facts, home, hook, import, index, mcp, project, shell, uses, view};
+use openpatina::{Result, answer, brief, decide, facts, home, hook, index, mcp, project, shell, uses, view};
 use serde_json::json;
 
 fn main() -> ExitCode {
@@ -60,6 +61,13 @@ fn run(cli: Cli) -> Result<()> {
         _ => {}
     }
     let dir = cli.home.map_or_else(home::default_dir, Ok)?;
+    match &cli.command {
+        Command::Export { file, project, force } => {
+            return files::export(&dir, file, project.as_deref(), *force, cli.json);
+        }
+        Command::Import { path, jsonl: true, .. } => return files::restore(&dir, path, cli.json),
+        _ => {}
+    }
     if matches!(cli.command, Command::Hook { .. }) {
         // A memory in trouble must never stand between the user and the agent.
         match stdin().and_then(|input| hook::reply(&dir, &input)) {
@@ -141,27 +149,13 @@ fn run(cli: Cli) -> Result<()> {
             say(facts::stored(&r), json!({"id": r.id, "project": r.project}));
         }
         Command::Rm { id } => {
+            let _lock = e.exclusive()?;
             if !e.store.delete(&id)? {
                 return Err(not_found(&id));
             }
             say(format!("deleted {id}"), json!({"deleted": id}));
         }
-        Command::Import { folder, project } => {
-            let folder = folder.canonicalize().map_err(|e| format!("{}: {e}", folder.display()))?;
-            let name = folder.file_name().unwrap_or_default().to_string_lossy().into_owned();
-            let r = import::import(&mut e, &folder, &project.unwrap_or(name))?;
-            for f in &r.bad_header {
-                eprintln!("header is not valid YAML, imported as plain text: {f}");
-            }
-            for id in &r.kept {
-                eprintln!("not imported, this id is already stored from another place: {id}");
-            }
-            say(
-                format!("changed {}  unchanged {}  removed {}", r.changed, r.unchanged, r.removed),
-                json!({"changed": r.changed, "unchanged": r.unchanged, "removed": r.removed,
-                    "bad_header": r.bad_header, "not_imported": r.kept}),
-            );
-        }
+        Command::Import { path, project, .. } => files::markdown(&mut e, &path, project, cli.json)?,
         Command::Status | Command::Reindex => {
             let behind = e.refresh(Duration::from_secs(600))?;
             let (records, counts) = (e.store.count()?, e.store.use_counts()?);
@@ -176,7 +170,11 @@ fn run(cli: Cli) -> Result<()> {
             );
         }
         Command::Mcp { .. } => mcp::serve(&mut e, &dir, here.as_ref())?,
-        Command::Guide | Command::Skill { .. } | Command::Hook { .. } | Command::Doctor { .. } => {}
+        Command::Export { .. }
+        | Command::Guide
+        | Command::Skill { .. }
+        | Command::Hook { .. }
+        | Command::Doctor { .. } => {}
     }
     Ok(())
 }

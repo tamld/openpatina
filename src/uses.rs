@@ -14,7 +14,8 @@ pub const EFFECTS: [&str; 5] = ["followed", "changed_plan", "not_applicable", "w
 const RESULTS: [&str; 2] = ["worked", "failed"];
 const HEADING: &str = "## History";
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Event {
     pub day: String,
     pub effect: String,
@@ -60,7 +61,7 @@ pub fn used(e: &Engine, id: &str, effect: &str, note: &str, actor: &str) -> Resu
     let actor = actor.replace(['(', ')', '\n', '\r'], " ").trim().to_owned();
     let event = Event { day: clock::today(), effect: effect.into(), note, actor };
     e.store.log_use(id, &event)?;
-    if r.kind != DECISION || !RESULTS.contains(&effect) || !Path::new(&r.source).is_file() {
+    if r.kind != DECISION || !RESULTS.contains(&effect) || e.store.detached(id)? || !Path::new(&r.source).is_file() {
         return Ok(None);
     }
     let text = std::fs::read_to_string(&r.source)?;

@@ -29,6 +29,7 @@ CREATE INDEX IF NOT EXISTS links_dst ON links (dst);
 CREATE INDEX IF NOT EXISTS decisions ON records (project) WHERE kind = 'decision';
 CREATE TABLE IF NOT EXISTS uses (day TEXT NOT NULL, id TEXT NOT NULL, effect TEXT NOT NULL, note TEXT NOT NULL, actor TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS uses_id ON uses (id);
+CREATE TABLE IF NOT EXISTS detached (id TEXT PRIMARY KEY) WITHOUT ROWID;
 ";
 pub(crate) const COLS: &str = "seq, id, kind, title, body, status, project, host, task, source, created, tags, deleted";
 
@@ -82,37 +83,40 @@ impl Store {
     pub fn put(&mut self, records: &[Record]) -> Result<i64> {
         self.must_be_writable()?;
         let tx = self.db.transaction_with_behavior(TransactionBehavior::Immediate)?;
-        {
-            let mut ins = tx.prepare_cached(
-                "INSERT OR REPLACE INTO records
-                 (id, kind, title, body, status, project, host, task, source, created, tags)
-                 VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11)",
-            )?;
-            let mut unlink = tx.prepare_cached("DELETE FROM links WHERE src = ?1")?;
-            let mut link = tx.prepare_cached("INSERT OR IGNORE INTO links VALUES (?1,?2,?3)")?;
-            for r in records {
-                ins.execute(params![
-                    r.id,
-                    r.kind,
-                    r.title,
-                    r.body,
-                    r.status,
-                    r.project,
-                    r.host,
-                    r.task,
-                    r.source,
-                    r.created,
-                    clean_tags(&r.tags).join("\n")
-                ])?;
-                unlink.execute([&r.id])?;
-                for l in &r.links {
-                    link.execute([&r.id, &l.rel, &l.to])?;
-                }
-            }
-        }
+        Self::write(&tx, records)?;
         let seq = tx.last_insert_rowid();
         tx.commit()?;
         Ok(seq)
+    }
+
+    pub(crate) fn write(tx: &rusqlite::Transaction, records: &[Record]) -> Result<()> {
+        let mut ins = tx.prepare_cached(
+            "INSERT OR REPLACE INTO records
+             (id, kind, title, body, status, project, host, task, source, created, tags)
+             VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11)",
+        )?;
+        let mut unlink = tx.prepare_cached("DELETE FROM links WHERE src = ?1")?;
+        let mut link = tx.prepare_cached("INSERT OR IGNORE INTO links VALUES (?1,?2,?3)")?;
+        for r in records {
+            ins.execute(params![
+                r.id,
+                r.kind,
+                r.title,
+                r.body,
+                r.status,
+                r.project,
+                r.host,
+                r.task,
+                r.source,
+                r.created,
+                clean_tags(&r.tags).join("\n")
+            ])?;
+            unlink.execute([&r.id])?;
+            for l in &r.links {
+                link.execute([&r.id, &l.rel, &l.to])?;
+            }
+        }
+        Ok(())
     }
 
     /// Mark a record as deleted; the row stays so the index can learn about it.
@@ -126,16 +130,13 @@ impl Store {
             [id],
         )?;
         tx.execute("DELETE FROM links WHERE src = ?1", [id])?;
+        tx.execute("DELETE FROM detached WHERE id = ?1", [id])?;
         tx.commit()?;
         Ok(n > 0)
     }
 
     pub fn last_seq(&self) -> Result<i64> {
         Ok(self.db.query_row("SELECT coalesce(max(seq), 0) FROM records", [], |r| r.get(0))?)
-    }
-
-    pub fn count(&self) -> Result<i64> {
-        Ok(self.db.query_row("SELECT count(*) FROM records WHERE deleted = 0", [], |r| r.get(0))?)
     }
 
     /// Call `f` for every row after `seq`, in order.
@@ -159,7 +160,7 @@ impl Store {
     fn one(&self, cond: &str, key: impl rusqlite::ToSql) -> Result<Option<Record>> {
         let sql = format!("SELECT {COLS} FROM records WHERE {cond} AND deleted = 0");
         // One view of the data: another process may replace the record and its links in between.
-        let _same = self.db.unchecked_transaction()?;
+        let _same = self.db.is_autocommit().then(|| self.db.unchecked_transaction()).transpose()?;
         let row = self.db.prepare_cached(&sql)?.query_row([key], read).optional()?;
         let Some(mut rec) = row.map(|r| r.record) else { return Ok(None) };
         rec.links = self.links(&rec.id)?;
@@ -167,7 +168,7 @@ impl Store {
     }
 
     pub fn links(&self, id: &str) -> Result<Vec<Link>> {
-        let mut st = self.db.prepare_cached("SELECT rel, dst FROM links WHERE src = ?1")?;
+        let mut st = self.db.prepare_cached("SELECT rel, dst FROM links WHERE src = ?1 ORDER BY rel, dst")?;
         Ok(st.query_map([id], |r| Ok(Link { rel: r.get(0)?, to: r.get(1)? }))?.collect::<rusqlite::Result<_>>()?)
     }
 }

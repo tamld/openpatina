@@ -23,6 +23,7 @@ Status: **done** is tested, **next** is specified in `openspec/changes`, **later
 | Be connected to every client, and know when it is not | `doctor`, `doctor --fix` | | done |
 | Install as a skill | `skill --install` | | done |
 | Bring in existing notes | `import` | | done |
+| [Move a memory](transfer.md) with its uses | `export`, `import --jsonl` | | done |
 | Structured output | `--json` | | done |
 | Find a note that uses other words | | | next: `add-meaning-search` |
 | Ask about code: who calls this, what breaks | | | next: `add-code-graph` |

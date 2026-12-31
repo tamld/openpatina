@@ -12,6 +12,10 @@ ALSO
   You need the reason, or what replaced a record           trace <id>, trace <id> --back
   Your choice rests on an earlier decision                 decide, with "because_of": ["<id>"]
   You learned a fact worth keeping                         add
+  You have a folder of Markdown notes                      import <folder>
+  Take a memory to another machine                         export <file> [--project <name>]
+  Read that file on the other machine                      import --jsonl <file>
+  Keep the file private. Secrets are not filtered. Transferred paths are for reference only.
 
 HOW TO READ AN ANSWER
   DECISIONS were right only under their `applies_when` conditions. Measure them now.

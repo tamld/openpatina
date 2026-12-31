@@ -133,6 +133,7 @@ Speed, measured by us on one machine (Apple M4), with one million records and 10
 |---|---|
 | Why does it work this way? | [Philosophy](docs/philosophy.md) |
 | How is it built, and how fast is it? | [Architecture](docs/architecture.md) |
+| How do I move my memory to another machine? | [Export and import](docs/transfer.md) |
 | What can it do today? What comes next? | [Feature map](docs/feature-map.md), [roadmap](docs/roadmap.md) |
 | How was it tested? | [Evidence](evals/) |
 | What did we decide, and under which conditions? | [Our own decisions](docs/decisions/), kept with `recall` |

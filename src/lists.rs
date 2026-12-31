@@ -5,9 +5,20 @@ use crate::record::Record;
 use crate::store::{COLS, Store, read};
 
 impl Store {
+    pub fn count(&self) -> Result<i64> {
+        Ok(self.db.query_row("SELECT count(*) FROM records WHERE deleted = 0", [], |r| r.get(0))?)
+    }
+
+    /// A path from another machine is evidence only, even when it exists here.
+    pub(crate) fn detached(&self, id: &str) -> Result<bool> {
+        let sql = "SELECT EXISTS(SELECT 1 FROM detached WHERE id = ?1)";
+        Ok(self.db.prepare_cached(sql)?.query_row([id], |r| r.get(0))?)
+    }
+
     /// Id and source of the records whose source starts with `prefix`.
     pub fn sources(&self, prefix: &str) -> Result<Vec<(String, String)>> {
-        let sql = "SELECT id, source FROM records WHERE deleted = 0 AND substr(source, 1, length(?1)) = ?1";
+        let sql = "SELECT id, source FROM records WHERE deleted = 0 AND substr(source, 1, length(?1)) = ?1
+                   AND id NOT IN (SELECT id FROM detached)";
         let mut st = self.db.prepare_cached(sql)?;
         Ok(st.query_map([prefix], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<rusqlite::Result<_>>()?)
     }

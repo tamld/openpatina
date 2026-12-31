@@ -705,6 +705,7 @@ dependencies = [
  "serde_json",
  "serde_norway",
  "tantivy",
+ "tempfile",
 ]
 
 [[package]]

@@ -105,10 +105,24 @@ pub enum Command {
         /// Record id
         id: String,
     },
-    /// Mirror a folder of Markdown notes; run it again to pick up changes
+    /// Write records, links and dated uses to a JSON Lines file. Secrets are not filtered
+    Export {
+        /// New file to take to another machine with `recall import --jsonl FILE`
+        file: PathBuf,
+        /// Only this project (exact name). Links to other projects stay
+        #[arg(long)]
+        project: Option<String>,
+        /// Replace an existing file
+        #[arg(long)]
+        force: bool,
+    },
+    /// Mirror a Markdown folder or take over a complete export with --jsonl
     Import {
-        /// Folder with Markdown files; subfolders are included
-        folder: PathBuf,
+        /// Folder with Markdown files (including subfolders), or an export file with --jsonl
+        path: PathBuf,
+        /// Read a file from recall export. A conflict stops the whole import
+        #[arg(long, conflicts_with = "project")]
+        jsonl: bool,
         /// Project name for the notes [default: the folder name]
         #[arg(long)]
         project: Option<String>,

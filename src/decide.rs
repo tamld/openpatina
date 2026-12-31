@@ -94,7 +94,7 @@ pub fn record(e: &mut Engine, d: &Decision, folder: Option<&Path>) -> Result<Rec
     let mut changes = vec![new.clone()];
     if let Some(mut old) = old {
         let state = format!("status: superseded\nsuperseded_by: {id}\nsuperseded_reason: {}\n", d.supersedes_reason);
-        if Path::new(&old.source).is_file() {
+        if !e.store.detached(&old.id)? && Path::new(&old.source).is_file() {
             replace_file(Path::new(&old.source), &retire(&std::fs::read_to_string(&old.source)?, &state))?;
         }
         old.body = retire(&old.body, &state);

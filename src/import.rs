@@ -39,8 +39,8 @@ pub fn import(engine: &mut Engine, root: &Path, project: &str) -> Result<Report>
         let (record, good) = note(&id, project, file, &text, &names);
         report.bad_header.extend((!good).then(|| id.clone()));
         let old = engine.store.by_id(&id)?;
-        // Ids of decisions are the same everywhere, so a strange folder could replace what is stored.
-        if let Some(old) = old.as_ref().filter(|old| elsewhere(old, file)) {
+        let detached = old.is_some() && engine.store.detached(&id)?;
+        if let Some(old) = old.as_ref().filter(|old| detached || elsewhere(old, file)) {
             match same(old, &Record { source: old.source.clone(), project: old.project.clone(), ..record }) {
                 true => report.unchanged += 1, // a second clone of the same repository
                 false => report.kept.push(id),
