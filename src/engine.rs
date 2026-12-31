@@ -68,6 +68,10 @@ impl Engine {
     /// Store records. They can be found as soon as this returns.
     pub fn put(&mut self, records: &[Record]) -> Result<()> {
         let last = self.store.put(records)?;
+        self.index_to(last)
+    }
+
+    pub(crate) fn index_to(&self, last: i64) -> Result<()> {
         if last - self.search.position()? > TAIL {
             self.search.catch_up(&self.store)?; // false: another process is doing it
         }
@@ -141,7 +145,7 @@ impl Engine {
 }
 
 /// Records may hold internal details, so other users of the machine get no access.
-fn private_folder(dir: &Path) -> Result<()> {
+pub(crate) fn private_folder(dir: &Path) -> Result<()> {
     if !dir.exists() {
         std::fs::create_dir_all(dir)?;
         #[cfg(unix)]

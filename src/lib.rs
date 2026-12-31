@@ -23,6 +23,7 @@ pub mod shell;
 pub mod store;
 pub mod tail;
 pub mod trace;
+pub mod transfer;
 pub mod uses;
 pub mod view;
 pub mod words;

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+Move a memory to another machine with `recall export memory.jsonl` and `recall import --jsonl memory.jsonl`.
+
+- The file keeps links and every reported use. With `--project`, export names links that point outside the file. Secrets are not filtered.
+- A conflict stops the whole import. Taking over the same file again adds nothing twice. Transferred paths stay as references and cannot direct writes to local decision files.
+
 ## 0.2.3 - 2026-12-29
 The agents on a machine can be checked and connected with one command.
 
